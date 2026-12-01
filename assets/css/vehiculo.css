@@ -1,0 +1,283 @@
+﻿.portada__imagen > .portada__respaldo {
+  display: block;
+  filter: brightness(.63) saturate(.74);
+}
+.portada__rodaje {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  background:
+    radial-gradient(ellipse 62% 68% at 57% 43%, #66829c55, transparent 76%),
+    linear-gradient(0deg, #07090dd1 0%, transparent 49%);
+}
+.portada__secuencia {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  width: min(100cqw, 156.25cqh);
+  height: auto;
+  translate: -50% -50%;
+  overflow: visible;
+}
+.portada__secuencia :is(g, ellipse) { transform-box: view-box; }
+.portada__secuencia :is(
+  .portada__charco, .portada__ondas, .portada__bulto, .portada__mano,
+  .portada__sombra-emblema, .portada__emblema, .portada__corona,
+  .portada__ruedas, .portada__chasis, .portada__lamina,
+  .portada__pulso, .portada__faros, .portada__luz-suelo
+) { opacity: 0; }
+
+.portada__control-vehiculo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  position: absolute;
+  right: clamp(12px, 2vw, 28px);
+  bottom: clamp(10px, 2vw, 24px);
+  z-index: 2;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid #ffffff48;
+  border-radius: 5px;
+  background: #141310ed;
+  color: #fff3e8;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.portada__control-vehiculo:hover { background: #342519; }
+.portada__control-vehiculo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vehiculo-preparando :is(.portada__coche, .portada__reflejo) { opacity: 0; }
+  .vehiculo-preparando .portada__charco { opacity: .85; transform: scale(.81, .75); transform-origin: 463px 548px; }
+  .vehiculo-listo .portada__secuencia {
+    --duracion-secuencia: 14s;
+    transform-origin: 55% 68%;
+    animation: encuadrar-secuencia var(--duracion-secuencia) ease-in-out infinite;
+  }
+  .vehiculo-listo .portada__secuencia * {
+    animation-duration: var(--duracion-secuencia);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  .vehiculo-listo .portada__charco { animation-name: expandir-charco; transform-origin: 463px 548px; }
+  .vehiculo-listo .portada__ondas { animation-name: extender-ondas; transform-origin: 463px 547px; }
+  .vehiculo-listo .portada__bulto { animation-name: reunir-liquido; transform-origin: 463px 550px; }
+  .vehiculo-listo .portada__mano { animation-name: recoger-emblema; transform-origin: 568px 229px; }
+  .vehiculo-listo .portada__secuencia .portada__cuadros { animation-name: cerrar-mano; animation-timing-function: step-end; }
+  .vehiculo-listo .portada__gotas { animation-name: desprender-gotas; }
+  .vehiculo-listo .portada__emblema { animation-name: mover-emblema; transform-origin: 568px 229px; }
+  .vehiculo-listo .portada__sombra-emblema { animation-name: apoyar-emblema; }
+  .vehiculo-listo .portada__corona { animation-name: brotar-corona; transform-origin: 465px 544px; }
+  .vehiculo-listo .portada__corona-gotas { animation-name: lanzar-gotas; transform-origin: 465px 544px; }
+  .vehiculo-listo .portada__montaje { animation-name: acercar-montaje; transform-origin: 514px 535px; }
+  .vehiculo-listo .portada__ruedas { animation-name: mostrar-ruedas; }
+  .vehiculo-listo .portada__ejes { animation-name: expandir-ejes; transform-origin: 470px 534px; }
+  .vehiculo-listo .portada__chasis { animation-name: mostrar-chasis; }
+  .vehiculo-listo .portada__estructura { animation-name: expandir-estructura; transform-origin: 469px 522px; }
+  .vehiculo-listo .portada__coche { animation-name: mostrar-coche; mask: url(#molde-mercedes); }
+  .vehiculo-listo .portada__frente { animation-name: montar-frente; transform-origin: 277px 418px; }
+  .vehiculo-listo .portada__lateral { animation-name: montar-lateral; transform-origin: 684px 478px; }
+  .vehiculo-listo .portada__techo { animation-name: montar-techo; transform-origin: 641px 350px; }
+  .vehiculo-listo .portada__reflejo { animation-name: oscurecer-suelo; }
+  .vehiculo-listo .portada__pulso { animation-name: iluminar-charco; transform-origin: 463px 526px; }
+  .vehiculo-listo .portada__lamina { animation-name: reflejar-lamina; }
+  .vehiculo-listo .portada__faros { animation-name: encender-faros; }
+  .vehiculo-listo .portada__luz-suelo { animation-name: iluminar-suelo; }
+  .vehiculo-en-pausa .portada__secuencia, .vehiculo-en-pausa .portada__secuencia * { animation-play-state: paused; }
+}
+
+@keyframes encuadrar-secuencia {
+  0%, 100% { scale: 1; }
+  22% { scale: 1.038; }
+  33% { scale: 1.062; }
+  41% { scale: 1.035; }
+  45% { scale: 1.086; }
+  56% { scale: 1.035; }
+  82%, 95% { scale: 1; }
+}
+@keyframes expandir-charco {
+  0%, 100% { opacity: .85; transform: scale(.81, .75); }
+  9% { opacity: 1; transform: scale(.94, 1); }
+  19%, 33% { opacity: 1; transform: scale(1.12, .93); }
+  38% { opacity: 1; transform: scale(.98, 1.09); }
+  42% { opacity: .86; transform: scale(.74, .88); }
+  49% { opacity: 1; transform: scale(1.5, 1.21); }
+  59% { opacity: .55; transform: scale(1.77, 1.13); }
+  76%, 94% { opacity: .16; transform: scale(1.63, .85); }
+}
+@keyframes extender-ondas {
+  0%, 6% { opacity: 0; transform: scale(.34); }
+  11% { opacity: .72; }
+  21% { opacity: 0; transform: scale(1.19, 1.1); }
+  32%, 38% { opacity: 0; transform: scale(.45); }
+  44% { opacity: .85; }
+  54% { opacity: 0; transform: scale(1.8, 1.5); }
+  92% { opacity: 0; transform: scale(.79, .66); }
+  97% { opacity: .59; }
+  100% { opacity: 0; transform: scale(1.21, 1.13); }
+}
+@keyframes reunir-liquido {
+  0%, 4% { opacity: 0; transform: scale(.5, .1); }
+  8% { opacity: .82; transform: scale(.69, .51); }
+  13%, 33% { opacity: 0; transform: scale(.81, .27); }
+  39% { opacity: 1; transform: scale(.91, .91); }
+  42% { opacity: 1; transform: scale(.75, .67); }
+  45% { opacity: .39; transform: scale(1.3, .35); }
+  50%, 94% { opacity: 0; transform: scale(1.41, .16); }
+  98% { opacity: .54; transform: scale(1.1, .35); }
+  100% { opacity: 0; transform: scale(.71, .19); }
+}
+@keyframes recoger-emblema {
+  0%, 6% { opacity: 1; transform: translate(-80px, 435px) rotate(29deg) scale(.6, .42); }
+  11.5% { opacity: 1; transform: translate(18px, 319px) rotate(44deg) scale(.8, .56); }
+  15.7% { opacity: 1; transform: translate(63px, 279px) rotate(55deg) scale(.91, .65); }
+  18.6% { opacity: 1; transform: translate(73px, 305px) rotate(56deg) scale(.92, .63); }
+  20.4% { opacity: 1; transform: translate(67px, 266px) rotate(51deg) scale(.93, .68); animation-timing-function: linear; }
+  25.5% { opacity: 1; transform: translate(28px, 77px) rotate(19deg) scale(.98, .92); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  31%, 32% { opacity: 1; transform: none; }
+  34.5% { opacity: 1; transform: translate(-29px, 65px) rotate(-12deg) scale(.9, .83); animation-timing-function: linear; }
+  38.2% { opacity: .89; transform: translate(-105px, 299px) rotate(-28deg) scale(.61, .44); }
+  40.8%, 100% { opacity: 0; transform: translate(-105px, 351px) rotate(-42deg) scale(.49, .22); }
+}
+@keyframes cerrar-mano {
+  0%, 14.2% { transform: translate(calc(var(--cuadro-x) * 0), calc(var(--cuadro-y) * 0)); }
+  14.45% { transform: translate(calc(var(--cuadro-x) * 1), calc(var(--cuadro-y) * 0)); }
+  14.7% { transform: translate(calc(var(--cuadro-x) * 2), calc(var(--cuadro-y) * 0)); }
+  14.95% { transform: translate(calc(var(--cuadro-x) * 3), calc(var(--cuadro-y) * 0)); }
+  15.2% { transform: translate(calc(var(--cuadro-x) * 4), calc(var(--cuadro-y) * 0)); }
+  15.45% { transform: translate(calc(var(--cuadro-x) * 0), calc(var(--cuadro-y) * 1)); }
+  15.7% { transform: translate(calc(var(--cuadro-x) * 1), calc(var(--cuadro-y) * 1)); }
+  15.95% { transform: translate(calc(var(--cuadro-x) * 2), calc(var(--cuadro-y) * 1)); }
+  16.2% { transform: translate(calc(var(--cuadro-x) * 3), calc(var(--cuadro-y) * 1)); }
+  16.45% { transform: translate(calc(var(--cuadro-x) * 4), calc(var(--cuadro-y) * 1)); }
+  16.7% { transform: translate(calc(var(--cuadro-x) * 0), calc(var(--cuadro-y) * 2)); }
+  16.95% { transform: translate(calc(var(--cuadro-x) * 1), calc(var(--cuadro-y) * 2)); }
+  17.2% { transform: translate(calc(var(--cuadro-x) * 2), calc(var(--cuadro-y) * 2)); }
+  17.45% { transform: translate(calc(var(--cuadro-x) * 3), calc(var(--cuadro-y) * 2)); }
+  17.7% { transform: translate(calc(var(--cuadro-x) * 4), calc(var(--cuadro-y) * 2)); }
+  17.95% { transform: translate(calc(var(--cuadro-x) * 0), calc(var(--cuadro-y) * 3)); }
+  18.2% { transform: translate(calc(var(--cuadro-x) * 1), calc(var(--cuadro-y) * 3)); }
+  18.45% { transform: translate(calc(var(--cuadro-x) * 2), calc(var(--cuadro-y) * 3)); }
+  18.7% { transform: translate(calc(var(--cuadro-x) * 3), calc(var(--cuadro-y) * 3)); }
+  18.95%, 100% { transform: translate(calc(var(--cuadro-x) * 4), calc(var(--cuadro-y) * 3)); }
+}
+@keyframes desprender-gotas {
+  0%, 12% { opacity: 0; translate: 0 -14px; }
+  20%, 28% { opacity: .82; }
+  36% { opacity: .67; translate: 0 54px; }
+  41%, 100% { opacity: 0; translate: 0 81px; }
+}
+@keyframes mover-emblema {
+  0%, 18.6%, 100% { opacity: 1; transform: translate(73px, 305px) rotate(-9deg) scale(.72, .22); }
+  20.4% { opacity: 1; transform: translate(67px, 266px) rotate(-12deg) scale(.75, .29); animation-timing-function: linear; }
+  25.5% { opacity: 1; transform: translate(28px, 77px) rotate(-13deg) scale(.92, .52); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  31%, 32% { opacity: 1; transform: none; }
+  34.5% { opacity: 1; transform: translate(-29px, 65px) rotate(-7deg) scale(.9, .69); animation-timing-function: linear; }
+  38.2% { opacity: 1; transform: translate(-105px, 299px) rotate(-5deg) scale(.67, .21); }
+  41.6% { opacity: .87; transform: translate(-105px, 285px) rotate(-4deg) scale(.65, .25); }
+  45%, 96% { opacity: 0; transform: translate(-105px, 299px) scale(.61, .2); }
+  99% { opacity: .74; transform: translate(73px, 305px) rotate(-9deg) scale(.72, .22); }
+}
+@keyframes apoyar-emblema {
+  0%, 17.5%, 100% { opacity: .75; }
+  23%, 97% { opacity: 0; }
+}
+@keyframes brotar-corona {
+  0%, 41%, 100% { opacity: 0; transform: rotate(-5deg) scale(.46, .06); }
+  44% { opacity: .81; transform: rotate(-2.5deg) scale(.68, .56); }
+  47.5% { opacity: 1; transform: scale(1.03, 1); }
+  50.5% { opacity: .9; transform: rotate(1.6deg) scale(1.12, .81); }
+  57% { opacity: 0; transform: rotate(2.8deg) scale(1.2, .18); }
+}
+@keyframes lanzar-gotas {
+  0%, 42% { opacity: 0; translate: 0 26px; scale: .72; }
+  47.5% { opacity: .72; translate: 0 -16px; scale: 1.03; }
+  53% { opacity: .88; translate: 0 46px; scale: 1.13 .97; }
+  57%, 100% { opacity: 0; translate: 0 71px; scale: 1.18 .91; }
+}
+@keyframes acercar-montaje {
+  0%, 49% { transform: translate(6px, 28px) scale(1.09, .83); }
+  56% { transform: translate(7px, -4px) scale(1.085, 1.025); }
+  64% { transform: translate(1px, 2px) scale(1.05, .988); }
+  83%, 95% { transform: none; }
+  100% { transform: translate(0, 20px) scale(.92, .56); }
+}
+@keyframes mostrar-ruedas {
+  0%, 49.5%, 64%, 100% { opacity: 0; }
+  54%, 58% { opacity: .98; }
+}
+@keyframes expandir-ejes {
+  0%, 49% { transform: scale(.39, .31); }
+  55%, 100% { transform: none; }
+}
+@keyframes mostrar-chasis {
+  0%, 51.5% { opacity: 0; }
+  57%, 73% { opacity: 1; }
+  83%, 100% { opacity: 0; }
+}
+@keyframes expandir-estructura {
+  0%, 51.5% { transform: scale(.36, .22); }
+  60%, 100% { transform: scale(1.44, 1.44); }
+}
+@keyframes mostrar-coche {
+  0%, 59%, 100% { opacity: 0; }
+  63% { opacity: .7; }
+  71%, 94% { opacity: 1; }
+  98% { opacity: .43; }
+}
+@keyframes montar-frente {
+  0%, 60% { opacity: 0; scale: .2 .2; }
+  68% { opacity: 1; scale: .94 .69; }
+  83%, 94% { opacity: 1; scale: 1.24 1.12; }
+  100% { opacity: 0; scale: .47 .36; }
+}
+@keyframes montar-lateral {
+  0%, 65% { opacity: 0; scale: .24 .26; }
+  76% { opacity: 1; scale: .97 .86; }
+  84%, 94% { opacity: 1; scale: 1.28 1.15; }
+  100% { opacity: 0; scale: .43 .45; }
+}
+@keyframes montar-techo {
+  0%, 72% { opacity: 0; scale: .54 .43; }
+  84%, 94% { opacity: 1; scale: 1.24 1.16; }
+  100% { opacity: 0; scale: .51 .38; }
+}
+@keyframes oscurecer-suelo {
+  0%, 45%, 100% { opacity: 0; }
+  58%, 95% { opacity: 1; }
+}
+@keyframes iluminar-charco {
+  0%, 42%, 53%, 100% { opacity: 0; scale: .75; }
+  46.5% { opacity: .55; scale: 1.22 .91; }
+}
+@keyframes reflejar-lamina {
+  0%, 62% { opacity: 0; translate: -145px 0; }
+  68% { opacity: .43; }
+  77% { opacity: .55; }
+  86%, 100% { opacity: 0; translate: 718px 0; }
+}
+@keyframes encender-faros {
+  0%, 82%, 97%, 100% { opacity: 0; }
+  85% { opacity: .87; }
+  88%, 94% { opacity: .27; }
+}
+@keyframes iluminar-suelo {
+  0%, 82%, 97%, 100% { opacity: 0; }
+  85.5% { opacity: .64; }
+  89%, 94% { opacity: .37; }
+}
+
+@media (max-width: 740px) {
+  .portada__control-vehiculo {
+    top: 8px;
+    right: 10px;
+    bottom: auto;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .portada__control-vehiculo span { display: none; }
+}

@@ -1,0 +1,99 @@
+.intro { display: none; }
+.intro-activa { --espera-portada: 880ms; }
+
+.intro-activa .intro {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background: transparent;
+  animation: introSalida 580ms var(--espera-portada) linear both;
+}
+
+.intro__panel {
+  position: absolute;
+  inset: 0;
+  background-color: #0b0c0d;
+}
+.intro__panel--superior {
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 56%);
+  background-image:
+    radial-gradient(ellipse at 54% 50%, #272622, transparent 63%),
+    linear-gradient(124deg, #0b0c0d 28%, #161719 52%, #0d0e10 78%);
+  animation: introPersianaSuperior 540ms var(--espera-portada) cubic-bezier(.65,0,.25,1) both;
+}
+.intro__panel--inferior {
+  clip-path: polygon(0 55.8%, 100% 41.8%, 100% 100%, 0 100%);
+  background-image:
+    radial-gradient(ellipse at 48% 32%, #251b17, transparent 53%),
+    repeating-linear-gradient(123deg, transparent 0 26px, #ffffff04 27px 28px),
+    linear-gradient(120deg, #101113, #08090b 73%);
+  animation: introPersianaInferior 510ms calc(var(--espera-portada) + 35ms) cubic-bezier(.65,0,.25,1) both;
+}
+.intro__panel--inferior::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 55.8%, 100% 41.8%, 100% 42%, 0 56%);
+  background: linear-gradient(90deg, transparent 6%, #c56f47aa 44%, #ff955d9c 64%, transparent 94%);
+}
+
+.intro__marca {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: min(100%, 1000px);
+  animation: introRetirar 230ms var(--espera-portada) ease-in both;
+}
+.intro__trazado {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(730px, 100%);
+  translate: -50% -36%;
+  overflow: visible;
+}
+.intro__carril { stroke: #cdc5b326; stroke-width: 1; }
+.intro__linea {
+  stroke-width: 2.5;
+  stroke-dasharray: 100;
+  animation: introDibujar 730ms cubic-bezier(.3,.75,.25,1) both;
+}
+.intro__luz {
+  stroke: #fff0db;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 94;
+  filter: drop-shadow(0 0 5px #ff9f55);
+  animation: introRecorrer 670ms 20ms ease-in-out both;
+}
+.intro__logotipo {
+  position: relative;
+  display: block;
+  width: min(71vw, 380px);
+  height: auto;
+  margin-bottom: 9px;
+  animation: introDescubrir 470ms 160ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes introDibujar { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes introRecorrer {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  15%, 80% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes introDescubrir {
+  from { clip-path: inset(0 100% 0 0); transform: translateX(-13px); opacity: .55; }
+  to { clip-path: inset(0); }
+}
+@keyframes introRetirar { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes introPersianaSuperior { to { transform: translateY(-101%); } }
+@keyframes introPersianaInferior { to { transform: translateY(101%); } }
+@keyframes introSalida { to { visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-activa .intro { display: none; }
+}
