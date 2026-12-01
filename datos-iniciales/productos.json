@@ -90,8 +90,8 @@
       "nombre": "Líquido de frenos DOT 4 (500 ml)",
       "categoria": "fluidos",
       "precio": 55,
-      "descripcion": "Punto de ebullición alto para frenos ABS y de disco. Cámbialo cada 2 años.",
-      "foto": "assets/img/productos/liquido-frenos.svg",
+      "descripcion": "Punto de ebullición alto para frenos ABS y de disco. Cámbialo cada 2 años. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/liquido-frenos.webp",
       "etiqueta": "Esencial",
       "disponible": true
     },
@@ -100,8 +100,8 @@
       "nombre": "Refrigerante anticongelante listo para usar (4 L)",
       "categoria": "fluidos",
       "precio": 95,
-      "descripcion": "Mezcla 50/50 que evita el sobrecalentamiento y protege el radiador contra la corrosión.",
-      "foto": "assets/img/productos/refrigerante.svg",
+      "descripcion": "Mezcla 50/50 que evita el sobrecalentamiento y protege el radiador contra la corrosión. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/refrigerante.webp",
       "disponible": true
     },
     {
@@ -109,8 +109,8 @@
       "nombre": "Aceite mineral 15W-40 para motores diésel (5 L)",
       "categoria": "fluidos",
       "precio": 320,
-      "descripcion": "Para camionetas y vehículos diésel. Controla el hollín y protege en trabajo pesado.",
-      "foto": "assets/img/productos/aceite-diesel.svg",
+      "descripcion": "Para camionetas y vehículos diésel. Controla el hollín y protege en trabajo pesado. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/aceite-diesel.webp",
       "disponible": true
     },
     {
@@ -118,8 +118,8 @@
       "nombre": "Aceite de transmisión automática ATF Dexron III (1 L)",
       "categoria": "fluidos",
       "precio": 75,
-      "descripcion": "Para cajas automáticas y dirección hidráulica que pidan Dexron III. Revisa el manual de tu vehículo.",
-      "foto": "assets/img/productos/atf.svg",
+      "descripcion": "Para cajas automáticas y dirección hidráulica que pidan Dexron III. Revisa el manual de tu vehículo. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/atf.webp",
       "disponible": true
     },
     {
@@ -127,8 +127,8 @@
       "nombre": "Líquido de dirección hidráulica (1 L)",
       "categoria": "fluidos",
       "precio": 60,
-      "descripcion": "Mantiene la dirección suave y protege la bomba y las mangueras.",
-      "foto": "assets/img/productos/direccion-hidraulica.svg",
+      "descripcion": "Mantiene la dirección suave y protege la bomba y las mangueras. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/direccion-hidraulica.webp",
       "disponible": true
     },
     {
@@ -136,8 +136,8 @@
       "nombre": "Líquido limpiaparabrisas concentrado (1 L)",
       "categoria": "fluidos",
       "precio": 25,
-      "descripcion": "Quita grasa, polvo e insectos sin dañar la pintura ni las plumillas. Rinde hasta 10 L.",
-      "foto": "assets/img/productos/limpiaparabrisas.svg",
+      "descripcion": "Quita grasa, polvo e insectos sin dañar la pintura ni las plumillas. Rinde hasta 10 L. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/limpiaparabrisas.webp",
       "disponible": true
     },
     {
@@ -145,8 +145,134 @@
       "nombre": "Aditivo limpia inyectores para gasolina (300 ml)",
       "categoria": "fluidos",
       "precio": 45,
-      "descripcion": "Limpia inyectores y válvulas, mejora el arranque y reduce el consumo. Un frasco por tanque.",
-      "foto": "assets/img/productos/aditivo-inyectores.svg",
+      "descripcion": "Limpia inyectores y válvulas, mejora el arranque y reduce el consumo. Un frasco por tanque. Foto referencial: la marca y el envase pueden variar.",
+      "foto": "assets/img/productos/aditivo-inyectores.webp",
+      "disponible": true
+    },
+    {
+      "id": "amortiguador-delantero",
+      "nombre": "Amortiguador delantero con resorte (unidad)",
+      "categoria": "piezas",
+      "precio": 680,
+      "descripcion": "Conjunto de suspensión tipo McPherson. Ayuda a mantener la estabilidad y el agarre de las llantas. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/amortiguador.webp",
+      "disponible": true
+    },
+    {
+      "id": "alternador-12v",
+      "nombre": "Alternador 12 V",
+      "categoria": "piezas",
+      "precio": 1450,
+      "descripcion": "Carga la batería y alimenta el sistema eléctrico con el motor encendido. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/alternador.webp",
+      "disponible": true
+    },
+    {
+      "id": "motor-arranque",
+      "nombre": "Motor de arranque 12 V",
+      "categoria": "piezas",
+      "precio": 1200,
+      "descripcion": "Hace girar el motor al encender el vehículo. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/motor-arranque.webp",
+      "disponible": true
+    },
+    {
+      "id": "bomba-agua",
+      "nombre": "Bomba de agua",
+      "categoria": "piezas",
+      "precio": 380,
+      "descripcion": "Hace circular el refrigerante para evitar que el motor se recaliente. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/bomba-agua.webp",
+      "disponible": true
+    },
+    {
+      "id": "disco-embrague",
+      "nombre": "Disco de embrague",
+      "categoria": "piezas",
+      "precio": 450,
+      "descripcion": "Para vehículos con caja mecánica. No incluye prensa ni rodamiento. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/embrague.webp",
+      "disponible": true
+    },
+    {
+      "id": "bobina-encendido",
+      "nombre": "Bobina de encendido individual (unidad)",
+      "categoria": "piezas",
+      "precio": 280,
+      "descripcion": "Genera la chispa de un cilindro. Para motores a gasolina con una bobina por bujía. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/bobina.webp",
+      "disponible": true
+    },
+    {
+      "id": "sensor-oxigeno",
+      "nombre": "Sensor de oxígeno (sonda lambda)",
+      "categoria": "piezas",
+      "precio": 420,
+      "descripcion": "Mide el oxígeno de los gases de escape para que el motor ajuste la mezcla. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/sensor-oxigeno.webp",
+      "disponible": true
+    },
+    {
+      "id": "bomba-combustible",
+      "nombre": "Bomba de combustible eléctrica externa",
+      "categoria": "piezas",
+      "precio": 480,
+      "descripcion": "Lleva el combustible desde el tanque hasta el motor. Se instala fuera del tanque. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/bomba-combustible.webp",
+      "disponible": true
+    },
+    {
+      "id": "filtro-combustible",
+      "nombre": "Filtro de combustible en línea",
+      "categoria": "piezas",
+      "precio": 35,
+      "descripcion": "Retiene las impurezas antes de que lleguen al motor. Se instala en la manguera. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/filtro-combustible.webp",
+      "disponible": true
+    },
+    {
+      "id": "filtro-cabina",
+      "nombre": "Filtro de cabina",
+      "categoria": "piezas",
+      "precio": 90,
+      "descripcion": "Reduce el polvo y el polen que entran por la ventilación y el aire acondicionado. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/filtro-cabina.webp",
+      "disponible": true
+    },
+    {
+      "id": "correa-accesorios",
+      "nombre": "Correa en V de accesorios (unidad)",
+      "categoria": "piezas",
+      "precio": 90,
+      "descripcion": "Mueve accesorios del motor, como el alternador. No es la correa de distribución. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/correa.webp",
+      "disponible": true
+    },
+    {
+      "id": "foco-h4",
+      "nombre": "Foco halógeno H4 12 V 60/55 W (unidad)",
+      "categoria": "piezas",
+      "precio": 45,
+      "descripcion": "Luz alta y baja en un solo foco, para faros que usan el tipo H4. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/foco-h4.webp",
+      "disponible": true
+    },
+    {
+      "id": "fusibles-cuchilla",
+      "nombre": "Juego de fusibles tipo cuchilla (x10)",
+      "categoria": "piezas",
+      "precio": 30,
+      "descripcion": "Protegen los circuitos eléctricos. Reemplaza cada fusible por otro del mismo amperaje. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/fusibles.webp",
+      "disponible": true
+    },
+    {
+      "id": "espejo-lateral",
+      "nombre": "Espejo retrovisor lateral (unidad)",
+      "categoria": "piezas",
+      "precio": 450,
+      "descripcion": "Espejo exterior con carcasa. Indícanos también si es izquierdo o derecho y si es manual o eléctrico. Foto referencial: la pieza varía según el vehículo. Antes de pagar, escríbenos la marca, el modelo y el año de tu auto.",
+      "foto": "assets/img/productos/espejo.webp",
       "disponible": true
     }
   ]
