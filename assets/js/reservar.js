@@ -1,9 +1,8 @@
 /* =====================================================================
    Sistema de reservas (reservar.html)
-   - Con backend PHP (api/): reservas compartidas, horas bloqueadas
-     para todos, correos al cliente y al taller, checkout dLocal Go.
-   - Sin backend ("modo local"): reservas en este navegador y envío
-     de la reserva al taller por WhatsApp.
+   El turno se aparta unos minutos mientras el cliente paga. La reserva
+   se genera solo cuando el pago se confirma. Sin el backend PHP (api/)
+   no se puede pagar y, por lo tanto, tampoco reservar.
    ===================================================================== */
 (function () {
   "use strict";
@@ -57,7 +56,6 @@
 
   /* ---------- Almacenamiento local (modo sin backend) ---------- */
   function locales() { try { return JSON.parse(localStorage.getItem(CLAVE_LOCAL)) || []; } catch (e) { return []; } }
-  function guardarLocales(l) { try { localStorage.setItem(CLAVE_LOCAL, JSON.stringify(l)); } catch (e) { /* nada */ } }
 
   function ocupados(fechaIso) {
     if (hayApi) {
@@ -68,12 +66,6 @@
     return Promise.resolve(locales().filter(function (x) { return x.fecha === fechaIso && x.estado !== "cancelada"; }).map(function (x) { return x.hora; }));
   }
 
-  function codigoNuevo() {
-    var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
-    var a = new Uint32Array(6); (window.crypto || window.msCrypto).getRandomValues(a);
-    for (var i = 0; i < 6; i++) s += c[a[i] % c.length];
-    return "AM-" + s;
-  }
 
   /* ---------- Pintado de pasos ---------- */
   function pintarServicios() {
@@ -134,6 +126,30 @@
     var lim = limite();
     $("mes-ant").disabled = mesVista <= mesHoy;
     $("mes-sig").disabled = new Date(y, m + 1, 1) > lim;
+  }
+
+  function activarBrujula() {
+    var brujula = document.querySelector(".calendario__brujula");
+    if (!brujula) return;
+    var calendario = brujula.closest(".calendario");
+    var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var rumbo = 0;
+
+    function orientar(direccion) {
+      var giro = ((direccion - rumbo + 180) % 360 + 360) % 360 - 180;
+      rumbo += giro;
+      brujula.style.setProperty("--rumbo", rumbo + "deg");
+    }
+
+    calendario.addEventListener("pointermove", function (ev) {
+      if (ev.pointerType !== "mouse" || sinMovimiento.matches) return;
+      var caja = brujula.getBoundingClientRect();
+      var x = ev.clientX - (caja.left + caja.width / 2);
+      var y = ev.clientY - (caja.top + caja.height / 2);
+      if (Math.hypot(x, y) > 8) orientar(Math.atan2(x, -y) * 180 / Math.PI);
+    });
+    calendario.addEventListener("pointerleave", function () { orientar(0); });
+    sinMovimiento.addEventListener("change", function () { orientar(0); });
   }
 
   function pintarHoras() {
@@ -225,6 +241,43 @@
     document.getElementById("indicador").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  /* ---------- Vehículos de las reservas del cliente con sesión ---------- */
+  var CAMPOS_VEHICULO = ["marca", "modelo", "anio", "placa"];
+
+  function cargarVehiculos() {
+    if (!hayApi || !TY.cliente || !TY.cliente.token()) return;
+    // El servidor solo devuelve las reservas de la cuenta que inició sesión.
+    TY.api("clientes.php", { accion: "perfil" }).then(function (r) {
+      if (!r.ok) return;
+      var vistas = {};
+      var vehiculos = (r.reservas || []).map(function (x) { return x.vehiculo; }).filter(function (v) {
+        var placa = String((v && v.placa) || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+        if (!placa || vistas[placa]) return false;
+        vistas[placa] = true; // Llegan de la más reciente a la más antigua.
+        return true;
+      });
+      if (!vehiculos.length) return;
+      var lista = $("r-vehiculo"), f = $("form-reserva");
+      lista.innerHTML = '<option value="">Otro vehículo (escribir los datos)</option>' + vehiculos.map(function (v, i) {
+        return '<option value="' + i + '">' + TY.escapar([v.marca, v.modelo, v.anio].filter(Boolean).join(" ") + " · " + v.placa) + "</option>";
+      }).join("");
+      lista.addEventListener("change", function () {
+        var v = lista.value === "" ? {} : vehiculos[+lista.value];
+        CAMPOS_VEHICULO.forEach(function (k) {
+          f[k].value = v[k] || "";
+          f[k].removeAttribute("aria-invalid");
+        });
+        limpiarMsg();
+        pintarResumen();
+      });
+      // Si corrige un dato a mano, la lista deja de indicar el vehículo guardado.
+      CAMPOS_VEHICULO.forEach(function (k) {
+        f[k].addEventListener("input", function () { lista.value = ""; });
+      });
+      $("campo-vehiculo").hidden = false;
+    }).catch(function () { /* Sin la lista, los datos se escriben a mano. */ });
+  }
+
   /* ---------- Crear la reserva y pagar ---------- */
   function datosReserva() {
     var f = $("form-reserva");
@@ -240,6 +293,7 @@
   }
 
   function pagar() {
+    if (!hayApi) { msg("El pago en línea no está disponible en este momento. Escríbenos por WhatsApp para reservar."); return; }
     if (!$("acepto-politica").checked) { msg("Debes aceptar la política de cancelación y los términos para continuar."); return; }
     var boton = $("btn-pagar");
     boton.disabled = true;
@@ -247,20 +301,11 @@
     boton.textContent = "Procesando…";
     var datos = datosReserva();
 
-    var crear = hayApi
-      ? TY.api("reservas.php", Object.assign({ accion: "crear" }, datos))
-      : ocupados(datos.fecha).then(function (tomadas) {
-          if (tomadas.indexOf(datos.hora) > -1) return { ok: false, codigo: "ocupado", error: "Esa hora acaba de ser reservada." };
-          var s = estado.servicio;
-          var reserva = Object.assign({}, datos, {
-            codigo: codigoNuevo(), servicioNombre: s.nombre, precio: s.precio, adelanto: calcAdelanto(s.precio),
-            porcentaje: R.porcentajeAdelanto, estado: "pendiente", pagado: false, creada: new Date().toISOString()
-          });
-          var l = locales(); l.push(reserva); guardarLocales(l);
-          return { ok: true, reserva: reserva, local: true };
-        });
+    // Si en esta pestaña quedó un pago a medias, el servidor libera ese turno primero.
+    var anterior = null;
+    try { anterior = JSON.parse(sessionStorage.getItem("automax_ultima")); } catch (e) { /* nada */ }
 
-    crear.then(function (r) {
+    TY.api("reservas.php", Object.assign({ accion: "crear", reemplaza: anterior ? anterior.codigo : "" }, datos)).then(function (r) {
       if (!r.ok) {
         if (r.codigo === "ocupado") { estado.hora = null; irA(3); msg((r.error || "Esa hora ya no está disponible.") + " Elige otra, por favor."); }
         else msg(r.error || "No pudimos registrar la reserva. Inténtalo de nuevo.");
@@ -269,7 +314,7 @@
       var reserva = r.reserva;
       try { sessionStorage.setItem("automax_ultima", JSON.stringify(reserva)); } catch (e) { /* nada */ }
       try { history.replaceState(null, "", "reservar.html?codigo=" + encodeURIComponent(reserva.codigo)); } catch (e) { /* nada */ }
-      mostrarConfirmacion(reserva, r.metodos || [], r);
+      mostrarConfirmacion(reserva, r.metodos || []);
     }).catch(function () {
       msg("Error de conexión. Revisa tu internet e inténtalo de nuevo.");
     }).then(function () {
@@ -277,48 +322,146 @@
     });
   }
 
-  function filasConfirmacion(x) {
+  /* Vuelve a elegir horario conservando lo que el cliente ya escribió */
+  function olvidarIntento(codigo) {
+    try {
+      var guardada = JSON.parse(sessionStorage.getItem("automax_ultima"));
+      if (guardada && guardada.codigo === codigo) sessionStorage.removeItem("automax_ultima");
+    } catch (e) { /* El navegador no permite el almacenamiento. */ }
+  }
+
+  function elegirOtroHorario(texto) {
+    if (!estado.servicio) { location.href = "reservar.html"; return; }
+    try { history.replaceState(null, "", "reservar.html"); } catch (e) { /* nada */ }
+    $("confirmada").hidden = true;
+    $("flujo").hidden = false;
+    estado.hora = null;
+    irA(3);
+    if (texto) msg(texto, "info");
+  }
+
+  function filasConfirmacion(x, pagado) {
+    var pago = x.pago || {};
     var filas = [
       ["Servicio", x.servicioNombre],
       ["Fecha", fechaLarga(x.fecha)],
       ["Hora", x.hora],
       ["Cliente", x.cliente.nombre],
-      ["Vehículo", [x.vehiculo.marca, x.vehiculo.modelo, x.vehiculo.anio].join(" ") + " · " + x.vehiculo.placa],
+      ["Vehículo", [x.vehiculo.marca, x.vehiculo.modelo, x.vehiculo.anio].filter(Boolean).join(" ")],
       ["Costo de la revisión", TY.moneda(x.precio)],
-      ["Adelanto (" + x.porcentaje + "%)", TY.moneda(x.adelanto)],
+      [pagado ? "Adelanto pagado" : "Adelanto (" + x.porcentaje + "%)", TY.moneda(pagado && pago.monto != null ? pago.monto : x.adelanto)],
       ["Saldo en el taller", TY.moneda(Math.round((x.precio - x.adelanto) * 100) / 100)]
     ];
-    if (x.sintomas && x.sintomas.length) filas.splice(1, 0, ["Síntomas", x.sintomas.join(", ") + (x.otroSintoma ? " (" + x.otroSintoma + ")" : "")]);
+    if (pagado && pago.fecha) filas.push(["Fecha y hora del pago", TY.pagos.horaPago(pago.fecha)]);
+    if (!pagado && x.sintomas && x.sintomas.length) filas.splice(1, 0, ["Síntomas", x.sintomas.join(", ") + (x.otroSintoma ? " (" + x.otroSintoma + ")" : "")]);
     return filas;
   }
 
-  function mostrarConfirmacion(x, metodos, respuesta) {
+  function mostrarConfirmacion(x, metodos) {
     $("flujo").hidden = true;
     var c = $("confirmada");
     c.hidden = false;
-    $("conf-codigo").textContent = x.codigo;
-    $("conf-resumen").innerHTML = filasConfirmacion(x).map(function (f) {
-      return "<div><dt>" + TY.escapar(f[0]) + "</dt><dd>" + TY.escapar(f[1]) + "</dd></div>";
-    }).join("");
+    var placa = x.vehiculo.placa;
+    $("conf-placa").textContent = placa;
+    var enPago = x.estado === "en_pago" || x.segundos != null;
+    $("conf-titulo").textContent = enPago ? "Paga para generar tu reserva" : "Reserva registrada";
+    $("conf-texto").textContent = enPago
+      ? "Todavía no tienes una reserva: se generará cuando se confirme tu pago. Mientras tanto, apartamos tu horario."
+      : "Al llegar al taller, presenta la placa de tu vehículo.";
+    $("conf-imprimir").hidden = true;
+    $("conf-recibo").innerHTML = "";
+    $("conf-correo").textContent = "";
+    c.classList.remove("es-comprobante");
+    c.classList.toggle("en-pago", enPago);
+
+    function mostrarResumen(pagado) {
+      var filas = filasConfirmacion(x, pagado);
+      $("conf-resumen").innerHTML = filas.map(function (f) {
+        return "<div><dt>" + TY.escapar(f[0]) + "</dt><dd>" + TY.escapar(f[1]) + "</dd></div>";
+      }).join("");
+      var texto = "Hola " + TY.negocio.nombre + ", " + (pagado ? "envío mi comprobante de pago." : "hice una reserva.") + "\nPlaca: " + placa + "\n" +
+        filas.map(function (f) { return f[0] + ": " + f[1]; }).join("\n") +
+        "\nTeléfono: " + x.cliente.telefono + "\nCorreo: " + x.cliente.correo;
+      var wa = TY.enlaceWhatsApp(texto);
+      var enlace = $("conf-wa");
+      enlace.hidden = !wa || (!pagado && enPago);
+      enlace.textContent = pagado ? "Enviar comprobante por WhatsApp" : "Enviar reserva por WhatsApp";
+      if (wa) { enlace.href = wa; enlace.target = "_blank"; enlace.rel = "noopener"; }
+    }
 
     var cont = $("conf-pago");
-    function confirmadaOk() {
-      $("conf-titulo").textContent = "¡Reserva confirmada!";
-      cont.innerHTML = '<p class="mensaje mensaje--ok">Recibimos el pago de tu adelanto. ¡Te esperamos!</p>';
+    var otro = $("conf-liberar");
+    otro.hidden = !enPago;
+    otro.disabled = false;
+    otro.onclick = function () {
+      otro.disabled = true;
+      TY.api("reservas.php", { accion: "liberar", codigo: x.codigo }).then(function (r) {
+        if (r.pagado) { detenerPago(); confirmadaOk(r.registro); return; } // Pagó justo antes de salir
+        if (!r.ok) throw new Error();
+        detenerPago();
+        olvidarIntento(x.codigo);
+        elegirOtroHorario("");
+      }).catch(function () { otro.disabled = false; TY.aviso("Error de conexión. Inténtalo de nuevo."); });
+    };
+    function detenerPago() {
+      var caja = $("conf-pago-caja");
+      if (caja && caja._detener) caja._detener();
     }
+    function vencio() {
+      olvidarIntento(x.codigo);
+      otro.hidden = true;
+      $("conf-titulo").textContent = "Se terminó el tiempo para pagar";
+      $("conf-texto").textContent = "Tu horario quedó libre. Elige otro horario para continuar.";
+      cont.innerHTML = '<p class="mensaje mensaje--info">No pagues el QR anterior. Si ya lo pagaste, vuelve a abrir esta página en unos minutos: el sitio lo comprobará. Si no aparece, escríbenos antes de pagar otra vez.</p>' +
+        '<p><button type="button" class="btn btn--primario" id="conf-reintentar">Elegir horario otra vez</button></p>';
+      $("conf-reintentar").onclick = function () { elegirOtroHorario(""); };
+    }
+    function confirmadaOk(registro) {
+      if (registro) x = registro;
+      var reprogramar = x.estado === "por_reprogramar";
+      otro.hidden = true;
+      c.classList.remove("en-pago");
+      c.classList.add("es-comprobante");
+      $("conf-titulo").textContent = reprogramar ? "Pago recibido" : "¡Reserva confirmada!";
+      $("conf-texto").textContent = reprogramar ? "" : "Al llegar al taller, presenta la placa de tu vehículo.";
+      cont.innerHTML = reprogramar
+        ? '<p class="mensaje mensaje--info">Tu pago llegó cuando tu horario ya no estaba disponible. Te contactaremos para reprogramar tu turno o devolverte el dinero.</p>'
+        : '<p class="mensaje mensaje--ok">Recibimos tu pago y generamos tu reserva.</p>';
+      $("conf-recibo").innerHTML = TY.pagos.recibo("reserva", x);
+      $("conf-imprimir").hidden = false;
+      $("conf-correo").textContent = "Imprime o guarda tu recibo en PDF. También puedes volver a verlo con el enlace de esta página.";
+      mostrarResumen(true);
+      c.focus({ preventScroll: true });
+    }
+    if (!x.pagado || x.estado === "cancelada" || x.estado === "cancelado") mostrarResumen(false);
     if (x.estado === "cancelada" || x.estado === "cancelado") {
       $("conf-titulo").textContent = "Reserva cancelada";
+      $("conf-texto").textContent = "";
       cont.innerHTML = '<p class="mensaje mensaje--error">Esta reserva fue cancelada. Si necesitas ayuda, escríbenos.</p>';
     } else if (x.pagado) {
       confirmadaOk();
     } else if (x.pagoReportado) {
       cont.innerHTML = '<p class="mensaje mensaje--info">Recibimos tu aviso de pago. Lo estamos verificando y te confirmaremos pronto.</p>';
+    } else if (hayApi && enPago && !x.segundos) {
+      // Volvió después del plazo: quizá pagó antes de cerrar la página.
+      cont.innerHTML = '<p class="mensaje mensaje--info"><span class="giro"></span> Comprobando tu pago…</p>';
+      TY.api("pago.php", { accion: "verificar", tipo: "reserva", codigo: x.codigo }).then(function (r) {
+        if (r.pagado) confirmadaOk(r.registro); else vencio();
+      }).catch(function () { cont.innerHTML = '<p class="mensaje mensaje--error">Error de conexión. Recarga la página para comprobar tu pago.</p>'; });
     } else if (hayApi) {
-      cont.innerHTML = '<p class="conf-pago__titulo">Tu turno queda apartado. <strong>Paga el adelanto para confirmarlo:</strong></p><div id="conf-pago-caja"></div>';
+      cont.innerHTML = '<p class="conf-pago__titulo"><strong>' + (enPago ? "Paga el adelanto:" : "Paga el adelanto para confirmar tu reserva:") + '</strong></p><div id="conf-pago-caja"></div>';
+      var caja = $("conf-pago-caja");
       TY.cargarDatos().then(function (d) {
-        TY.pagos.mostrar($("conf-pago-caja"), {
+        if (!caja.isConnected) return;
+        TY.pagos.mostrar(caja, {
           tipo: "reserva", codigo: x.codigo, monto: x.adelanto, metodos: metodos, qrFijo: d.pagos && d.pagos.qrFijo,
-          alPagar: confirmadaOk
+          segundos: x.segundos, alPagar: confirmadaOk, alVencer: vencio,
+          alReportar: function () {
+            otro.hidden = true;
+            c.classList.remove("en-pago");
+            $("conf-titulo").textContent = "Pago en revisión";
+            $("conf-texto").textContent = "El taller comprobará tu pago y confirmará tu reserva.";
+          }
         });
       });
     } else {
@@ -327,21 +470,6 @@
         ? '<p class="mensaje mensaje--info">Para confirmar tu turno, paga el adelanto de <strong>' + TY.moneda(x.adelanto) + "</strong> e indica tu código <strong>" + TY.escapar(x.codigo) + '</strong>.</p><p><a class="btn btn--primario" href="' + TY.escapar(fija) + '" target="_blank" rel="noopener">Pagar adelanto</a></p>'
         : '<p class="mensaje mensaje--info">Tu turno queda apartado. Te contactaremos para coordinar el pago del adelanto de <strong>' + TY.moneda(x.adelanto) + "</strong>.</p>";
     }
-
-    if (respuesta && respuesta.local) {
-      $("conf-correo").textContent = "Envía la reserva al taller por WhatsApp para que la registremos y te confirmemos.";
-    } else if (respuesta && respuesta.correoEnviado === false) {
-      $("conf-correo").textContent = "No pudimos enviar el correo de confirmación, pero tu reserva quedó registrada. Guarda este código.";
-    } else if (respuesta) {
-      $("conf-correo").textContent = "Enviamos la confirmación a " + x.cliente.correo + " y al taller. Revisa también la carpeta de spam.";
-    }
-
-    var texto = "Hola " + TY.negocio.nombre + ", hice una reserva.\nCódigo: " + x.codigo + "\n" +
-      filasConfirmacion(x).map(function (f) { return f[0] + ": " + f[1]; }).join("\n") +
-      "\nTeléfono: " + x.cliente.telefono + "\nCorreo: " + x.cliente.correo;
-    var wa = TY.enlaceWhatsApp(texto);
-    if (wa) { $("conf-wa").href = wa; $("conf-wa").target = "_blank"; $("conf-wa").rel = "noopener"; $("conf-wa").hidden = false; }
-    if (respuesta && respuesta.local && wa) $("conf-wa").className = "btn btn--primario";
 
     c.focus();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -355,24 +483,31 @@
     var guardada = null;
     try { guardada = JSON.parse(sessionStorage.getItem("automax_ultima")); } catch (e) { /* nada */ }
     var obtener = hayApi
-      ? TY.api("reservas.php", { accion: "consultar", codigo: codigo }, "GET").then(function (r) { return r.ok ? r : null; })
+      ? TY.api("reservas.php", { accion: "consultar", codigo: codigo }, "GET")
       : Promise.resolve(guardada && guardada.codigo === codigo ? { reserva: guardada, metodos: [] } : null);
     obtener.then(function (r) {
       if (!r) return;
+      if (r.ok === false) {
+        if (!r.noEncontrada) { msg(r.error || "No pudimos consultar este turno."); return; }
+        olvidarIntento(codigo);
+        msg("El turno de este enlace ya no está disponible. Si ya pagaste, consulta al taller con tu código antes de hacer otro pago.", "info");
+        return;
+      }
       var x = r.reserva;
       if (!x.pagado && p.get("pago") === "ok") {
-        mostrarConfirmacion(x, [], null);
+        mostrarConfirmacion(x, []);
+        $("conf-liberar").hidden = true;
         $("conf-pago").innerHTML = '<p class="mensaje mensaje--info"><span class="giro"></span> Estamos confirmando tu pago con la tarjeta. Esto tarda unos segundos…</p>';
         var n = 0, t = setInterval(function () {
           TY.api("reservas.php", { accion: "consultar", codigo: codigo }, "GET").then(function (q) {
-            if (q.ok && q.reserva.pagado) { clearInterval(t); mostrarConfirmacion(q.reserva, [], null); }
+            if (q.ok && q.reserva.pagado) { clearInterval(t); mostrarConfirmacion(q.reserva, []); }
             else if (++n > 20) { clearInterval(t); $("conf-pago").innerHTML = '<p class="mensaje mensaje--info">Tu pago está en verificación. Te enviaremos la confirmación por correo.</p>'; }
           });
         }, 3000);
         return;
       }
-      mostrarConfirmacion(x, r.metodos || [], null);
-    });
+      mostrarConfirmacion(x, r.metodos || []);
+    }).catch(function () { msg("No pudimos consultar este turno. Revisa tu conexión."); });
     return true;
   }
 
@@ -380,7 +515,6 @@
   document.addEventListener("DOMContentLoaded", function () {
     Promise.all([TY.cargarReservas(), TY.apiDisponible()]).then(function (res) {
       R = res[0]; hayApi = res[1];
-      if (!hayApi) $("btn-pagar").lastChild.textContent = " Reservar";
       if (revisarRetorno()) { /* se muestra la reserva al volver del pago */ }
       pintarServicios();
       pintarSintomas();
@@ -389,6 +523,7 @@
         var fr = $("form-reserva");
         fr.nombre.value = dc.nombre || ""; fr.telefono.value = dc.telefono || ""; fr.correo.value = dc.correo || "";
       }
+      cargarVehiculos();
       mesVista = primerDiaHabil(); mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth(), 1);
       pintarResumen();
 
@@ -400,6 +535,7 @@
       });
       $("form-reserva").addEventListener("submit", function (e) { e.preventDefault(); });
 
+      activarBrujula();
       $("mes-ant").addEventListener("click", function () { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() - 1, 1); pintarCalendario(); });
       $("mes-sig").addEventListener("click", function () { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() + 1, 1); pintarCalendario(); });
       $("calendario").addEventListener("click", function (e) {

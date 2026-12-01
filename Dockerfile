@@ -17,3 +17,5 @@ COPY . /var/www/html/
 RUN chown -R www-data:www-data /var/www/html/api/datos
 
 EXPOSE 10000
+
+CMD ["sh", "-c", "(while sleep 60; do su -s /bin/sh www-data -c 'php /var/www/html/api/_limpiar-reservas.php'; done) & exec apache2-foreground"]

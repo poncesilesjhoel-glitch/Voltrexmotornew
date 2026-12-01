@@ -7,7 +7,7 @@
    POST {accion:"guardar", seccion, valor}                       (token)
         seccion: negocio | reglas | catalogo | pagos
    POST {accion:"imagen", imagen:"data:image/...;base64,..."}    (token)
-   POST {accion:"probar", servicio:"bnb"|"dlocal"}               (token)
+   POST {accion:"probar", servicio:"baneco"|"binance"|"bnb"|"dlocal"}               (token)
    El token va en la cabecera X-Token.
    ===================================================================== */
 declare(strict_types=1);
@@ -16,7 +16,7 @@ require __DIR__ . '/_lib.php';
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') responder(['ok' => false, 'error' => 'Método no permitido.'], 405);
 $in = entrada();
 $accion = (string)($in['accion'] ?? '');
-const SECRETOS = ['bnb' => ['authorizationId'], 'dlocal' => ['secretKey', 'apiKey']];
+const SECRETOS = ['baneco' => ['clave', 'llaveAes', 'cuenta'], 'binance' => ['apiKey', 'secretKey'], 'bnb' => ['authorizationId'], 'dlocal' => ['secretKey', 'apiKey']];
 
 function enmascarar(string $v): string {
     return $v === '' ? '' : '••••••' . mb_substr($v, -4);
@@ -29,6 +29,8 @@ function token(string $usuario, bool $configurar): string {
 function pagosParaPanel(): array {
     $p = pagosConfig();
     foreach (SECRETOS as $grupo => $campos) foreach ($campos as $c) $p[$grupo][$c] = enmascarar((string)$p[$grupo][$c]);
+    if ($p['baneco']['clave'] !== '') $p['baneco']['clave'] = '••••••••'; // De la contraseña no se muestra nada
+    if ($p['binance']['secretKey'] !== '') $p['binance']['secretKey'] = '••••••••';
     return $p;
 }
 
@@ -94,10 +96,13 @@ switch ($accion) {
             'reglas' => reglas(),
             'catalogo' => catalogo(),
             'pagos' => pagosParaPanel(),
-            'reservas' => conReservas(fn(array $l) => $l),
+            'reservas' => listaReservas(),
             'pedidos' => conPedidos(fn(array $l) => $l),
             'info' => [
+                'ahora' => time(),
                 'almacen' => bd() ? 'Base de datos PostgreSQL' : 'Archivos del servidor (api/datos/)',
+                'webhookBaneco' => $base . '/api/webhook-baneco.php',
+                'webhookBinance' => $base . '/api/webhook-binance.php',
                 'webhookBnb' => $base . '/api/webhook-bnb.php',
                 'webhookDlocal' => $base . '/api/webhook-dlocal.php',
                 'sitio' => $base,
@@ -185,7 +190,22 @@ switch ($accion) {
         if ($seccion === 'pagos') {
             $actual = pagosConfig();
             $b = (array)($v['bnb'] ?? []); $d = (array)($v['dlocal'] ?? []); $q = (array)($v['qrFijo'] ?? []);
+            $be = (array)($v['baneco'] ?? []);
+            $bn = (array)($v['binance'] ?? []);
+            $tasaBn = numero($bn['tasa'] ?? 0, 0, 1000);
+            // Se acepta la URL con "/" o "/api" al final, como suele venir en los documentos del banco.
+            $urlBe = preg_replace('#(/api)?/*$#i', '', texto($be['url'] ?? '', 200));
             $nuevo = [
+                'baneco' => [
+                    'activo' => !empty($be['activo']), 'url' => $urlBe, 'usuario' => texto($be['usuario'] ?? '', 120),
+                    'clave' => texto($be['clave'] ?? '', 200), 'llaveAes' => texto($be['llaveAes'] ?? '', 200),
+                    'cuenta' => texto($be['cuenta'] ?? '', 30),
+                ],
+                'binance' => [
+                    'activo' => !empty($bn['activo']), 'apiKey' => texto($bn['apiKey'] ?? '', 200), 'secretKey' => texto($bn['secretKey'] ?? '', 200),
+                    'tasa' => $tasaBn,
+                    'tasaFecha' => $tasaBn <= 0 ? '' : ($tasaBn === (float)$actual['binance']['tasa'] ? (string)$actual['binance']['tasaFecha'] : date('c')),
+                ],
                 'bnb' => [
                     'activo' => !empty($b['activo']), 'entorno' => ($b['entorno'] ?? '') === 'produccion' ? 'produccion' : 'prueba',
                     'accountId' => texto($b['accountId'] ?? '', 120), 'authorizationId' => texto($b['authorizationId'] ?? '', 200),
@@ -207,6 +227,30 @@ switch ($accion) {
             foreach (SECRETOS as $grupo => $campos) foreach ($campos as $c) {
                 if ($nuevo[$grupo][$c] === '' || strpos($nuevo[$grupo][$c], '•') !== false) $nuevo[$grupo][$c] = (string)$actual[$grupo][$c];
             }
+            $n = &$nuevo['baneco'];
+            $n['cuenta'] = str_replace([' ', '-'], '', $n['cuenta']);
+            if (!empty($be['borrar'])) {
+                $n = ['activo' => false, 'url' => '', 'usuario' => '', 'clave' => '', 'llaveAes' => '', 'cuenta' => ''];
+                guardarAjuste('banecoSesion', []);
+            }
+            if ($n['url'] !== '' && !preg_match('#^https://[a-z0-9.\-]+(:\d+)?(/[\w\-./]*)?$#i', $n['url'])) responder(['ok' => false, 'error' => 'La URL de Banco Económico debe empezar con https:// y no llevar espacios.'], 422);
+            if ($n['llaveAes'] !== '' && strlen($n['llaveAes']) !== 32) responder(['ok' => false, 'error' => 'La llave de Banco Económico debe tener 32 caracteres; tiene ' . strlen($n['llaveAes']) . '.'], 422);
+            if ($n['cuenta'] !== '' && !preg_match('/^[0-9A-Za-z]{1,10}$/', $n['cuenta'])) responder(['ok' => false, 'error' => 'El número de cuenta de Banco Económico puede tener hasta 10 caracteres.'], 422);
+            if ($n['activo']) {
+                $nombres = ['url' => 'URL', 'usuario' => 'usuario', 'clave' => 'contraseña', 'llaveAes' => 'llave', 'cuenta' => 'número de cuenta'];
+                $faltan = array_filter($nombres, fn($k) => $nuevo['baneco'][$k] === '', ARRAY_FILTER_USE_KEY);
+                if ($faltan) responder(['ok' => false, 'error' => 'Para activar Banco Económico falta: ' . implode(', ', $faltan) . '.'], 422);
+                $nuevo['bnb']['activo'] = false; // Un solo banco genera los QR
+            }
+            unset($n);
+            if (!empty($bn['borrar'])) $nuevo['binance'] = ['activo' => false, 'apiKey' => '', 'secretKey' => ''] + $nuevo['binance'];
+            foreach (['apiKey' => 'API Key', 'secretKey' => 'Secret Key'] as $k => $nombre) {
+                if ($nuevo['binance'][$k] !== '' && !preg_match('/^[\x21-\x7E]+$/', $nuevo['binance'][$k])) responder(['ok' => false, 'error' => 'La ' . $nombre . ' de Binance no debe llevar espacios ni acentos.'], 422);
+            }
+            if ($nuevo['binance']['activo']) {
+                $faltan = array_filter(['apiKey' => 'API Key', 'secretKey' => 'Secret Key', 'tasa' => 'tipo de cambio'], fn($k) => empty($nuevo['binance'][$k]), ARRAY_FILTER_USE_KEY);
+                if ($faltan) responder(['ok' => false, 'error' => 'Para activar Binance Pay falta: ' . implode(', ', $faltan) . '.'], 422);
+            }
             if (!empty($b['borrar'])) { $nuevo['bnb']['accountId'] = ''; $nuevo['bnb']['authorizationId'] = ''; $nuevo['bnb']['activo'] = false; }
             if (!empty($d['borrar'])) { $nuevo['dlocal']['apiKey'] = ''; $nuevo['dlocal']['secretKey'] = ''; $nuevo['dlocal']['activo'] = false; }
             guardarAjuste('pagos', $nuevo);
@@ -222,6 +266,19 @@ switch ($accion) {
         verificarSesion($in);
         if (!function_exists('curl_init')) responder(['ok' => false, 'error' => 'El servidor no tiene cURL.']);
         $p = pagosConfig();
+        if (($in['servicio'] ?? '') === 'baneco') {
+            if (!banecoLista($p['baneco'])) responder(['ok' => false, 'error' => 'Completa primero la URL, el usuario, la contraseña, la llave y el número de cuenta.']);
+            $error = '';
+            $t = banecoToken($p['baneco'], $error, true, true);
+            responder($t ? ['ok' => true, 'mensaje' => 'Banco Económico aceptó el usuario, la contraseña y la llave. La cuenta se comprueba al generar el primer QR.'] : ['ok' => false, 'error' => $error]);
+        }
+        if (($in['servicio'] ?? '') === 'binance') {
+            if ($p['binance']['apiKey'] === '' || $p['binance']['secretKey'] === '') responder(['ok' => false, 'error' => 'Guarda primero la API Key y la Secret Key.']);
+            // Se consulta una orden que no existe: si responde "no encontrada", aceptó las llaves. No crea ningún cobro.
+            $r = binanceConsultar(binanceOrdenNueva('PR-UEBA00'));
+            if ($r && ($r['ok'] || $r['codigo'] === '400202')) responder(['ok' => true, 'mensaje' => 'Binance aceptó las llaves. El permiso para cobrar se comprueba al crear el primer pago.']);
+            responder(['ok' => false, 'error' => binanceMensaje($r)]);
+        }
         if (($in['servicio'] ?? '') === 'bnb') {
             if (!$p['bnb']['accountId'] || !$p['bnb']['authorizationId']) responder(['ok' => false, 'error' => 'Guarda primero el accountId y el authorizationId.']);
             $error = '';

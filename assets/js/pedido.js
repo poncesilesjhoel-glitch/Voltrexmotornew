@@ -19,7 +19,10 @@
     }).join("") + '<div class="total"><dt>Total</dt><dd>' + TY.moneda(p.total) + "</dd></div>";
 
     var cont = $("pedido-pago");
-    function ok() {
+    function ok(registro) {
+      if (registro) p = registro;
+      $("pedido-recibo").innerHTML = TY.pagos.recibo("pedido", p);
+      $("pedido-contenido").classList.add("es-comprobante");
       $("pedido-titulo").textContent = "¡Pedido pagado!";
       cont.innerHTML = '<p class="mensaje mensaje--ok">Recibimos tu pago. Te avisaremos cuando tu pedido esté listo' + (p.entrega === "envio" ? " para el envío" : " para retirar") + ".</p>";
     }

@@ -12,7 +12,7 @@ return [
     // permiten recuperar el acceso. En Render puedes sobrescribirlos con
     // las variables ADMIN_USUARIO y ADMIN_CLAVE.
     'admin_usuario' => getenv('ADMIN_USUARIO') ?: 'jhoel29',
-    'admin_clave' => getenv('ADMIN_CLAVE') ?: '@13745460',
+    'admin_clave' => getenv('ADMIN_CLAVE') ?: '', // Sin valor por defecto: si falta, la clave inicial no permite entrar
 
     // Zona horaria del taller: https://www.php.net/manual/es/timezones.america.php
     'zona_horaria' => 'America/La_Paz',

@@ -1,0 +1,45 @@
+.comprobante__negocio {
+  margin-bottom: 8px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.comprobante__placa {
+  display: inline-grid;
+  gap: 2px;
+  padding: 10px 24px;
+  margin: 4px 0 18px;
+  border: 1px solid #d8c2ff;
+  border-radius: 8px;
+  background: #f8f4ff;
+  color: #241943;
+}
+.comprobante__placa span { font-size: .875rem; }
+.comprobante__placa strong {
+  font: 800 clamp(1.6rem, 6vw, 2.25rem) ui-monospace, Consolas, monospace;
+  letter-spacing: .08em;
+  overflow-wrap: anywhere;
+}
+
+@page comprobante { margin: 0; }
+@media print {
+  body:has(.es-comprobante) {
+    background: #fff;
+    color: #161616;
+  }
+  body:has(.es-comprobante) :is(.pagina-cab, .skip-link, .progreso-lectura, .arriba, #conf-correo) {
+    display: none !important;
+  }
+  body:has(.es-comprobante) .reserva { padding: 0; }
+  #confirmada.es-comprobante {
+    page: comprobante;
+    max-width: 16cm;
+    padding: 1.8cm .5cm;
+  }
+  #confirmada.es-comprobante :is(h2, p, dt, dd) { color: #161616; }
+  #confirmada.es-comprobante :is(.resumen, .mensaje, .comprobante__placa) {
+    background: #fff;
+    border: 1px solid #bbb;
+    color: #161616;
+  }
+  #confirmada.es-comprobante .resumen dl div { border-color: #ddd; }
+}

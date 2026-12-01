@@ -9,6 +9,8 @@
   var e = function (t) { return TY.escapar(t); };
   var CLAVE_SESION = "automax_admin_token";
   var D = null; // datos del panel
+  var relojReservas = 0;
+  var desfaseReservas = 0;
   var DIAS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
   var EST_PEDIDO = { pendiente: "Pendiente de pago", pagado: "Pagado", preparando: "En preparación", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
 
@@ -69,6 +71,7 @@
       if (r.configurar) { vista("configurar"); return; }
       if (!r.ok) { aviso(r.error || "No se pudieron cargar los datos."); return; }
       D = r;
+      desfaseReservas = Number.isFinite(r.info.ahora) ? r.info.ahora * 1000 - Date.now() : 0;
       vista("panel");
       $("admin-usuario").textContent = r.usuario;
       $("admin-almacen").textContent = r.info.almacen;
@@ -82,6 +85,7 @@
     cargarClientes();
     pintarReservas();
     pintarPedidos();
+    cargarVentasMensuales();
     pintarCatalogo();
     pintarServicios();
     pintarPagos();
@@ -93,12 +97,13 @@
     var campos = { titular: "Titular o razón social", nit: "NIT", ciudad: "Ciudad", direccion: "Dirección", correo: "Correo", whatsapp: "WhatsApp" };
     Object.keys(campos).forEach(function (k) { if (!N[k]) f.push(campos[k]); });
     var p = D.pagos, metodos = 0;
-    if (p.bnb.activo && p.bnb.accountId) metodos++;
+    if ((p.baneco.activo && p.baneco.url) || (p.bnb.activo && p.bnb.accountId)) metodos++;
+    if (p.binance.activo && p.binance.apiKey) metodos++;
     if (p.dlocal.activo && p.dlocal.apiKey) metodos++;
     if (p.qrFijo.activo && p.qrFijo.imagen) metodos++;
     var html = "";
     if (f.length) html += "<li>Completa en <b>Negocio</b>: " + f.map(e).join(", ") + ".</li>";
-    if (!metodos) html += "<li>Activa al menos un medio de pago en <b>Pagos</b> (QR BNB, tarjeta dLocal o QR del taller).</li>";
+    if (!metodos) html += "<li>Activa al menos un medio de pago en <b>Pagos</b> (QR de Banco Económico, Binance Pay, tarjeta dLocal o QR del taller).</li>";
     $("faltantes").innerHTML = html ? '<div class="faltantes"><strong>Pendiente para dejar el sitio completo:</strong><ul>' + html + "</ul></div>" : "";
   }
 
@@ -110,9 +115,16 @@
   }
 
   /* =================== Reservas =================== */
+  function reservasVigentes() {
+    var ahora = (Date.now() + desfaseReservas) / 1000;
+    return D.reservas.filter(function (r) {
+      return r.estado !== "pendiente" || r.pagado || r.pagoReportado || r.pago || r.venceEn == null || r.venceEn > ahora;
+    });
+  }
+
   function reservasFiltradas() {
     var est = $("f-estado").value, desde = $("f-fecha").value, q = $("f-buscar").value.trim().toLowerCase();
-    return D.reservas.filter(function (r) {
+    return reservasVigentes().filter(function (r) {
       if (est && r.estado !== est) return false;
       if (desde && r.fecha < desde) return false;
       if (q) {
@@ -123,6 +135,8 @@
     }).sort(function (a, b) { return (b.fecha + b.hora).localeCompare(a.fecha + a.hora); });
   }
 
+  var EST_RESERVA = { pendiente: "pendiente", confirmada: "confirmada", completada: "completada", cancelada: "cancelada", por_reprogramar: "Por reprogramar" };
+
   function etiquetaPago(x) {
     if (x.pagado) return '<span class="estado estado--pagado">Pagado' + (x.pago && x.pago.metodo ? " · " + e(x.pago.metodo) : "") + "</span>";
     if (x.pagoReportado) return '<span class="estado estado--pendiente">Pago reportado: verificar</span>';
@@ -130,11 +144,23 @@
   }
 
   function pintarReservas() {
-    var c = { total: D.reservas.length, pendiente: 0, confirmada: 0, cancelada: 0, pagadas: 0 };
-    D.reservas.forEach(function (r) { c[r.estado] = (c[r.estado] || 0) + 1; if (r.pagado) c.pagadas++; });
+    var vigentes = reservasVigentes();
+    var c = { total: vigentes.length, pendiente: 0, confirmada: 0, cancelada: 0, pagadas: 0 };
+    var proximoVencimiento = Infinity;
+    vigentes.forEach(function (r) {
+      c[r.estado] = (c[r.estado] || 0) + 1;
+      if (r.pagado) c.pagadas++;
+      if (r.estado === "pendiente" && !r.pagado && !r.pagoReportado && !r.pago && r.venceEn != null) {
+        proximoVencimiento = Math.min(proximoVencimiento, r.venceEn);
+      }
+    });
+    clearTimeout(relojReservas);
+    if (Number.isFinite(proximoVencimiento)) {
+      relojReservas = setTimeout(pintarReservas, Math.max(0, proximoVencimiento * 1000 - Date.now() - desfaseReservas));
+    }
     var hoy = new Date().toISOString().slice(0, 10);
-    var proximas = D.reservas.filter(function (r) { return r.fecha >= hoy && r.estado !== "cancelada"; }).length;
-    $("n-reservas").textContent = c.pendiente ? c.pendiente : "";
+    var proximas = vigentes.filter(function (r) { return r.fecha >= hoy && r.estado !== "cancelada" && r.estado !== "por_reprogramar"; }).length;
+    $("n-reservas").textContent = c.pendiente + (c.por_reprogramar || 0) || "";
     $("stats").innerHTML = [["Próximas", proximas], ["Pendientes", c.pendiente], ["Confirmadas", c.confirmada], ["Adelantos pagados", c.pagadas]]
       .map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("");
     var lista = reservasFiltradas();
@@ -143,7 +169,9 @@
       var sint = (r.sintomas || []).join(", ") + (r.otroSintoma ? " (" + r.otroSintoma + ")" : "");
       return '<article class="reserva-item">' +
         "<div>" +
-          "<h3>" + e(r.codigo) + ' <span class="estado estado--' + e(r.estado) + '">' + e(r.estado) + "</span>" + etiquetaPago(r) + "</h3>" +
+          "<h3>" + e(r.codigo) + ' <span class="estado estado--' + e(r.estado) + '">' + e(EST_RESERVA[r.estado] || r.estado) + "</span>" + etiquetaPago(r) + "</h3>" +
+          (r.estado === "por_reprogramar" ? "<p><strong>Pagó cuando este horario ya no estaba disponible. Contacta al cliente para reprogramar o devolver el dinero.</strong></p>" : "") +
+          (r.pagado && r.pago ? "<p>Pagó " + TY.moneda(r.pago.monto) + " el " + e(new Date(r.pago.fecha).toLocaleString("es-BO", { timeZone: "America/La_Paz" })) + "</p>" : "") +
           "<p><strong>" + e(fechaCorta(r.fecha)) + " · " + e(r.hora) + "</strong> — " + e(r.servicioNombre) + " · Adelanto " + TY.moneda(r.adelanto) + " de " + TY.moneda(r.precio) + "</p>" +
           "<p>" + e(r.cliente.nombre) + " · " + e(r.cliente.telefono) + " · " + e(r.cliente.correo) + "</p>" +
           "<p>" + e([r.vehiculo.marca, r.vehiculo.modelo, r.vehiculo.anio].join(" ")) + " · Placa " + e(r.vehiculo.placa) + "</p>" +
@@ -187,13 +215,118 @@
   }
 
   /* =================== Pedidos =================== */
+  var fechaBolivia = new Intl.DateTimeFormat("es-BO", {
+    timeZone: "America/La_Paz", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  var nombreMesVenta = new Intl.DateTimeFormat("es-BO", { timeZone: "UTC", month: "long", year: "numeric" });
+  var escalaVenta = new Intl.NumberFormat("es-BO", { notation: "compact", maximumFractionDigits: 1 });
+  var ventasPorMes = new Map();
+
+  function pedidoVendido(pedido) {
+    return pedido.pagado && pedido.estado !== "cancelado";
+  }
+
+  function centavosPedido(pedido) {
+    var total = Number(pedido.total);
+    return Number.isFinite(total) && total > 0 ? Math.round(total * 100) : 0;
+  }
+
+  function diaVenta(valor) {
+    if (!valor) return "";
+    var fecha = new Date(valor);
+    if (!Number.isFinite(fecha.getTime())) return "";
+    if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+      return fecha.toISOString().slice(0, 10) === valor ? valor : "";
+    }
+    var partes = {};
+    fechaBolivia.formatToParts(fecha).forEach(function (parte) { partes[parte.type] = parte.value; });
+    return partes.year + "-" + partes.month + "-" + partes.day;
+  }
+
+  function cargarVentasMensuales() {
+    var selector = $("ventas-mes");
+    var mesActual = diaVenta(new Date()).slice(0, 7);
+    var mesElegido = selector.value || mesActual;
+    var actual = mesActual.split("-").map(Number);
+    ventasPorMes = new Map([[mesElegido, new Map()]]);
+    for (var i = 0; i < 12; i++) {
+      var mes = new Date(Date.UTC(actual[0], actual[1] - 1 - i, 1)).toISOString().slice(0, 7);
+      ventasPorMes.set(mes, new Map());
+    }
+    (D.pedidos || []).filter(pedidoVendido).forEach(function (pedido) {
+      var fecha = diaVenta(pedido.pago && pedido.pago.fecha) || diaVenta(pedido.creada);
+      if (!fecha) return;
+      var mes = fecha.slice(0, 7);
+      var dia = Number(fecha.slice(8));
+      if (!ventasPorMes.has(mes)) ventasPorMes.set(mes, new Map());
+      var dias = ventasPorMes.get(mes);
+      var venta = dias.get(dia) || { pedidos: 0, centavos: 0 };
+      venta.pedidos++;
+      venta.centavos += centavosPedido(pedido);
+      dias.set(dia, venta);
+    });
+    selector.innerHTML = Array.from(ventasPorMes.keys()).sort().reverse().map(function (mes) {
+      var nombre = nombreMesVenta.format(new Date(mes + "-01T00:00:00Z"));
+      return '<option value="' + e(mes) + '">' + e(nombre) + "</option>";
+    }).join("");
+    selector.value = mesElegido;
+    pintarVentasMensuales();
+  }
+
+  function pintarVentasMensuales() {
+    var mes = $("ventas-mes").value;
+    var ventas = ventasPorMes.get(mes);
+    if (!ventas) return;
+    var periodo = mes.split("-").map(Number);
+    var ultimoDia = new Date(Date.UTC(periodo[0], periodo[1], 0)).getUTCDate();
+    var nombre = nombreMesVenta.format(new Date(mes + "-01T00:00:00Z"));
+    var totales = { pedidos: 0, centavos: 0, pico: 0 };
+    ventas.forEach(function (venta) {
+      totales.pedidos += venta.pedidos;
+      totales.centavos += venta.centavos;
+      totales.pico = Math.max(totales.pico, venta.centavos);
+    });
+    $("ventas-resumen").innerHTML = "<strong>" + e(TY.moneda(totales.centavos / 100)) + "</strong> en ventas · " +
+      totales.pedidos + (totales.pedidos === 1 ? " pedido pagado" : " pedidos pagados");
+    $("ventas-vacio").hidden = totales.pedidos > 0;
+    $("ventas-area").hidden = totales.pedidos === 0;
+    $("ventas-detalle").hidden = totales.pedidos === 0;
+
+    var escala = $("ventas-escala"), grafico = $("ventas-grafico"), tabla = $("ventas-tabla");
+    if (!totales.pedidos) {
+      escala.textContent = "";
+      grafico.textContent = "";
+      tabla.textContent = "";
+      return;
+    }
+
+    var paso = Math.pow(10, Math.max(0, Math.floor(Math.log10(totales.pico || 1)) - 1));
+    var maximo = Math.max(1, Math.ceil(totales.pico / (2 * paso))) * 2 * paso;
+    escala.innerHTML = [maximo, maximo / 2, 0].map(function (centavos) {
+      var importe = centavos / 100;
+      return "<li>" + e(importe >= 1000 ? "Bs " + escalaVenta.format(importe) : TY.moneda(importe)) + "</li>";
+    }).join("");
+
+    var barras = [], filas = [];
+    for (var dia = 1; dia <= ultimoDia; dia++) {
+      var venta = ventas.get(dia) || { pedidos: 0, centavos: 0 };
+      var importe = e(TY.moneda(venta.centavos / 100));
+      var etiqueta = dia === 1 || dia === ultimoDia || (dia % 5 === 0 && dia < ultimoDia - 1) ? dia : "";
+      barras.push('<li><span class="ventas-barra" style="--altura:' + (venta.centavos / maximo * 100) + '%" title="' +
+        dia + " de " + e(nombre) + " · " + importe + '"></span><span class="ventas-dia">' + etiqueta + "</span></li>");
+      filas.push('<tr><th scope="row">' + dia + "</th><td>" + venta.pedidos + "</td><td>" + importe + "</td></tr>");
+    }
+    grafico.innerHTML = '<ol class="ventas-dias" aria-hidden="true">' + barras.join("") + "</ol>";
+    tabla.innerHTML = filas.join("");
+  }
+
   function pintarPedidos() {
     var P = D.pedidos || [];
     var pend = P.filter(function (p) { return p.estado === "pendiente"; }).length;
     var porAtender = P.filter(function (p) { return p.estado === "pagado" || p.estado === "preparando" || p.pagoReportado && !p.pagado; }).length;
-    var vendido = P.filter(function (p) { return p.pagado && p.estado !== "cancelado"; }).reduce(function (s, p) { return s + p.total; }, 0);
+    var vendido = P.filter(pedidoVendido).reduce(function (s, p) { return s + centavosPedido(p); }, 0) / 100;
     $("n-pedidos").textContent = porAtender ? porAtender : "";
-    $("stats-pedidos").innerHTML = [["Pedidos", P.length], ["Sin pagar", pend], ["Por atender", porAtender], ["Vendido", TY.moneda(vendido)]]
+    $("stats-pedidos").innerHTML = [["Pedidos", P.length], ["Sin pagar", pend], ["Por atender", porAtender], ["Vendido histórico", TY.moneda(vendido)]]
       .map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("");
     var est = $("fp-estado").value, q = $("fp-buscar").value.trim().toLowerCase();
     var lista = P.filter(function (p) {
@@ -444,10 +577,52 @@
 
   /* =================== Pagos =================== */
   function pintarPagos() {
-    var p = D.pagos, b = p.bnb, d = p.dlocal, q = p.qrFijo;
+    var p = D.pagos, be = p.baneco, bn = p.binance, b = p.bnb, d = p.dlocal, q = p.qrFijo;
     var chk = function (v) { return v ? " checked" : ""; };
+    // Los datos secretos nunca vuelven al campo: si se deja vacío, se conserva el guardado.
+    var secreto = function (k, tipo, vacio) {
+      return '<input type="' + tipo + '" data-pe="' + k + '" value="" autocomplete="' + (tipo === "password" ? "new-password" : "off") + '" spellcheck="false" placeholder="' +
+        e(be[k] ? "Guardado (" + be[k] + "). Escribe para reemplazar" : vacio) + '">';
+    };
+    var secretoBn = function (k, vacio) {
+      return '<input type="password" data-pn="' + k + '" value="" autocomplete="new-password" spellcheck="false" placeholder="' +
+        e(bn[k] ? "Guardado (" + bn[k] + "). Escribe para reemplazar" : vacio) + '">';
+    };
     $("ed-pagos").innerHTML =
       '<div class="admin-caja pago-caja">' +
+        '<div class="admin-caja__cab"><h2>QR — Banco Económico</h2><span class="estado ' + (be.activo && be.url ? "estado--confirmada\">Activo" : "estado--pendiente\">Inactivo") + "</span></div>" +
+        '<p class="ayuda-admin">Genera un QR por el monto exacto de cada reserva o pedido. El cliente lo paga desde la app de <b>cualquier banco</b> y el sitio lo confirma solo. Pide a Banco Económico los datos de acceso a su <b>API de Cobros QR Simple</b>.</p>' +
+        '<div class="campos">' +
+          '<label class="check campo--todo"><input type="checkbox" data-pe="activo"' + chk(be.activo) + "> <span><b>Activar pago con QR de Banco Económico</b></span></label>" +
+          campo("URL de la API", '<input type="url" data-pe="url" value="' + e(be.url) + '" autocomplete="off" spellcheck="false" placeholder="https://…"><small class="ayuda">Cópiala tal como te la dio el banco.</small>') +
+          campo("Usuario", '<input data-pe="usuario" value="' + e(be.usuario) + '" autocomplete="off" spellcheck="false">') +
+          campo("Contraseña", secreto("clave", "password", "Contraseña del usuario de la API") + '<small class="ayuda">La del usuario de la API, no la de tu banca en línea.</small>') +
+          campo("Llave (AES)", secreto("llaveAes", "password", "32 caracteres")) +
+          campo("Número de cuenta que recibe los pagos", secreto("cuenta", "text", "Cuenta en bolivianos")) +
+        "</div>" +
+        '<p class="ayuda-admin">Si el banco rechaza los datos, <b>revísalos antes de volver a probar</b>: varios intentos fallidos pueden bloquear tu usuario.</p>' +
+        '<p class="ayuda-admin">URL de notificación para enviar al banco (opcional): <code class="copiar">' + e(D.info.webhookBaneco) + "</code></p>" +
+        '<div class="pago-caja__acciones"><button type="button" class="btn btn--borde btn--sm" data-probar="baneco">Probar conexión</button>' +
+        (be.url || be.usuario || be.clave || be.llaveAes || be.cuenta ? '<button type="button" class="btn btn--peligro btn--sm" data-borrar="baneco">Borrar credenciales</button>' : "") + '<span class="admin-estado" id="prueba-baneco"></span></div>' +
+      "</div>" +
+
+      '<div class="admin-caja pago-caja">' +
+        '<div class="admin-caja__cab"><h2>Binance Pay</h2><span class="estado ' + (bn.activo && bn.apiKey ? "estado--confirmada\">Activo" : "estado--pendiente\">Inactivo") + "</span></div>" +
+        '<p class="ayuda-admin">El cliente paga en <b>USDT</b> desde su app de Binance y el sitio lo confirma solo. Necesitas una cuenta <b>Binance Merchant</b> aprobada: una cuenta personal no sirve. Crea las llaves en <a href="https://merchant.binance.com/en" target="_blank" rel="noopener">merchant.binance.com</a> con el permiso <b>Process Payment</b>.</p>' +
+        '<div class="campos">' +
+          '<label class="check campo--todo"><input type="checkbox" data-pn="activo"' + chk(bn.activo) + "> <span><b>Activar pago con Binance Pay</b></span></label>" +
+          campo("API Key", secretoBn("apiKey", "API Key de comercio")) +
+          campo("Secret Key", secretoBn("secretKey", "Binance la muestra una sola vez")) +
+          campo("Tipo de cambio (Bs por 1 USDT)", '<input type="number" min="0.01" max="1000" step="0.01" inputmode="decimal" data-pn="tasa" value="' + e(bn.tasa || "") + '" placeholder="Escribe el valor actual"><small class="ayuda">Ejemplo: si pones 10, un cobro de Bs 60 será de 6 USDT.' + (bn.tasaFecha ? " Último cambio: " + e(fechaHora(bn.tasaFecha)) + "." : "") + "</small>") +
+        "</div>" +
+        '<p class="ayuda-admin"><b>Actualiza el tipo de cambio con frecuencia</b>: si no es el actual, puedes cobrar de más o de menos. Los pagos son reales.</p>' +
+        '<p class="ayuda-admin">URL de notificación (se envía sola en cada pago del sitio publicado): <code class="copiar">' + e(D.info.webhookBinance) + "</code></p>" +
+        '<div class="pago-caja__acciones"><button type="button" class="btn btn--borde btn--sm" data-probar="binance">Probar conexión</button>' +
+        (bn.apiKey || bn.secretKey ? '<button type="button" class="btn btn--peligro btn--sm" data-borrar="binance">Borrar llaves</button>' : "") + '<span class="admin-estado" id="prueba-binance"></span></div>' +
+      "</div>" +
+
+      // El BNB solo aparece si ya estaba configurado.
+      (!b.accountId ? "" : '<div class="admin-caja pago-caja">' +
         '<div class="admin-caja__cab"><h2>QR Simple — BNB</h2><span class="estado ' + (b.activo && b.accountId ? "estado--confirmada\">Activo" : "estado--pendiente\">Inactivo") + "</span></div>" +
         '<p class="ayuda-admin">Genera un QR por el monto exacto de cada reserva o pedido. El cliente lo paga desde la app de <b>cualquier banco</b> y el sitio lo confirma solo. Pide tus credenciales de la API QR Simple (Open Banking) a tu ejecutivo del BNB.</p>' +
         '<div class="campos">' +
@@ -462,7 +637,7 @@
         '<p class="ayuda-admin">URL de notificación para registrar en el BNB (opcional): <code class="copiar">' + e(D.info.webhookBnb) + "</code></p>" +
         '<div class="pago-caja__acciones"><button type="button" class="btn btn--borde btn--sm" data-probar="bnb">Probar conexión</button>' +
         (b.accountId ? '<button type="button" class="btn btn--peligro btn--sm" data-borrar="bnb">Borrar credenciales</button>' : "") + '<span class="admin-estado" id="prueba-bnb"></span></div>' +
-      "</div>" +
+      "</div>") +
 
       '<div class="admin-caja pago-caja">' +
         '<div class="admin-caja__cab"><h2>Tarjeta — dLocal Go</h2><span class="estado ' + (d.activo && d.apiKey ? "estado--confirmada\">Activo" : "estado--pendiente\">Inactivo") + "</span></div>" +
@@ -482,7 +657,7 @@
 
       '<div class="admin-caja pago-caja">' +
         '<div class="admin-caja__cab"><h2>QR fijo de tu cuenta (respaldo)</h2><span class="estado ' + (q.activo && q.imagen ? "estado--confirmada\">Activo" : "estado--pendiente\">Inactivo") + "</span></div>" +
-        '<p class="ayuda-admin">Sube la imagen del QR de cobro de tu cuenta bancaria. El cliente paga, adjunta su comprobante y tú confirmas el pago en Reservas o Pedidos. Útil mientras activas la API del BNB.</p>' +
+        '<p class="ayuda-admin">Sube la imagen del QR de cobro de tu cuenta bancaria. El cliente paga, adjunta su comprobante y tú confirmas el pago en Reservas o Pedidos. Útil mientras activas la API de tu banco.</p>' +
         '<div class="qr-fijo">' +
           '<div class="qr-fijo__img">' + (q.imagen ? '<img src="' + e(q.imagen) + '" alt="QR actual" width="160" height="160">' : '<span class="vacio">Sin imagen</span>') +
             '<label class="btn btn--borde btn--sm">Subir QR<input type="file" accept="image/*" data-qrfijo hidden></label></div>' +
@@ -497,8 +672,8 @@
   }
 
   function leerPagos() {
-    var v = { bnb: {}, dlocal: {}, qrFijo: {} };
-    [["pb", "bnb"], ["pd", "dlocal"], ["pq", "qrFijo"]].forEach(function (g) {
+    var v = { baneco: {}, binance: {}, bnb: {}, dlocal: {}, qrFijo: {} };
+    [["pe", "baneco"], ["pn", "binance"], ["pb", "bnb"], ["pd", "dlocal"], ["pq", "qrFijo"]].forEach(function (g) {
       document.querySelectorAll("#ed-pagos [data-" + g[0] + "]").forEach(function (c) {
         v[g[1]][c.getAttribute("data-" + g[0])] = c.type === "checkbox" ? c.checked : c.value.trim();
       });
@@ -514,7 +689,7 @@
       b.disabled = false;
       if (!r.ok) { $("est-pagos").textContent = r.error || "No se pudo guardar."; return false; }
       D.pagos = r.pagos; pintarPagos(); faltantes();
-      var nombres = { qr: "QR BNB", tarjeta: "Tarjeta", qrfijo: "QR fijo" };
+      var nombres = { qr: r.pagos.baneco.activo ? "QR de Banco Económico" : "QR BNB", binance: "Binance Pay", tarjeta: "Tarjeta", qrfijo: "QR fijo" };
       $("est-pagos").textContent = "✓ Guardado. Medios activos en el sitio: " + (r.metodos.length ? r.metodos.map(function (m) { return nombres[m]; }).join(", ") : "ninguno");
       aviso("✓ Pagos guardados");
       return true;
@@ -525,7 +700,7 @@
     var out = $("prueba-" + servicio);
     out.textContent = "Guardando y probando…";
     guardarPagos().then(function (ok) {
-      if (!ok) { out.textContent = ""; return; }
+      if (!ok) { out.textContent = $("est-pagos").textContent; out.className = "admin-estado admin-estado--error"; return; }
       out = $("prueba-" + servicio);
       out.textContent = "Probando…";
       return llamar({ accion: "probar", servicio: servicio }).then(function (r) {
@@ -544,7 +719,12 @@
       var v = leerPagos(); v.qrFijo.imagen = r.url; v.qrFijo.activo = true;
       D.pagos.qrFijo = Object.assign(D.pagos.qrFijo, v.qrFijo);
       D.pagos.bnb = Object.assign(D.pagos.bnb, v.bnb); D.pagos.dlocal = Object.assign(D.pagos.dlocal, v.dlocal);
+      ["activo", "url", "usuario"].forEach(function (k) { D.pagos.baneco[k] = v.baneco[k]; });
+      ["activo", "tasa"].forEach(function (k) { D.pagos.binance[k] = v.binance[k]; });
       pintarPagos();
+      // Conserva lo escrito y aún no guardado.
+      ["clave", "llaveAes", "cuenta"].forEach(function (k) { document.querySelector('#ed-pagos [data-pe="' + k + '"]').value = v.baneco[k]; });
+      ["apiKey", "secretKey"].forEach(function (k) { document.querySelector('#ed-pagos [data-pn="' + k + '"]').value = v.binance[k]; });
       $("est-pagos").textContent = "QR subido. Pulsa «Guardar configuración de pagos».";
     }).catch(function (err) { aviso(err.message || "Error al subir la imagen."); });
   }
@@ -605,6 +785,7 @@
     });
     ["f-estado", "f-fecha", "f-buscar"].forEach(function (id) { $(id).addEventListener("input", pintarReservas); });
     ["fp-estado", "fp-buscar"].forEach(function (id) { $(id).addEventListener("input", pintarPedidos); });
+    $("ventas-mes").addEventListener("change", pintarVentasMensuales);
     $("fc-buscar").addEventListener("input", pintarClientes);
     $("lista-clientes").addEventListener("click", function (ev) { var b = ev.target.closest("[data-cl]"); if (b) accionCliente(b); });
     $("lista").addEventListener("click", function (ev) { var b = ev.target.closest("[data-r]"); if (b) accionReserva(b); });

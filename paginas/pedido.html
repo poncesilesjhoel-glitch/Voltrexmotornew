@@ -11,13 +11,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=pista">
+  <link rel="stylesheet" href="assets/css/movimiento.css?v=ritmo">
+  <link rel="stylesheet" href="assets/css/pago.css">
   <script>document.documentElement.classList.add("js");</script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/common.js" defer></script>
-  <script src="assets/js/pagos.js" defer></script>
+  <script src="assets/js/pagos.js?v=binance" defer></script>
   <script src="assets/js/pedido.js" defer></script>
-  <script src="assets/js/anim.js" defer></script>
+  <script src="assets/js/anim.js?v=pista" defer></script>
 </head>
 <body class="oscuro">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -50,7 +52,7 @@
     <div class="contenedor">
       <p class="migas"><a href="index.html">Inicio</a> › <a href="index.html#tienda">Tienda</a> › Tu pedido</p>
       <h1>Tu pedido</h1>
-      <p>Revisa el detalle y paga con QR o tarjeta. Guarda tu código de pedido.</p>
+      <p>Revisa el detalle y elige cómo pagar. Guarda tu código de pedido.</p>
     </div>
   </section>
 
@@ -63,6 +65,7 @@
           <h2 id="pedido-titulo">Pedido registrado</h2>
           <div class="codigo" id="pedido-codigo"></div>
           <div id="pedido-pago"></div>
+          <div id="pedido-recibo"></div>
           <div class="resumen"><dl id="pedido-resumen"></dl></div>
           <div class="acciones">
             <a class="btn btn--borde" href="#" id="pedido-wa" hidden>Consultar por WhatsApp</a>

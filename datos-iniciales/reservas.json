@@ -21,7 +21,7 @@
   "diasMaximosAnticipacion": 45,
   "feriados": ["2026-12-25", "2027-01-01"],
   "servicios": [
-    { "id": "revision", "nombre": "Revisión general", "precio": 300, "descripcion": "Inspección de 40 puntos: niveles, luces, llantas, frenos, suspensión y reporte escrito." },
+    { "id": "revision", "nombre": "Revisión general", "precio": 200, "descripcion": "Inspección de 40 puntos: niveles, luces, llantas, frenos, suspensión y reporte escrito." },
     { "id": "aceite", "nombre": "Cambio de aceite", "precio": 100, "descripcion": "Mano de obra de cambio de aceite y filtro, revisión de niveles y reinicio del indicador." },
     { "id": "frenos", "nombre": "Frenos", "precio": 200, "descripcion": "Diagnóstico de pastillas, discos, líquido y mangueras. Incluye prueba de frenado." },
     { "id": "suspension", "nombre": "Suspensión", "precio": 200, "descripcion": "Revisión de amortiguadores, rótulas, bujes y terminales de dirección." },

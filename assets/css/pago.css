@@ -1,0 +1,177 @@
+/* Pago con QR animado y recibo (reservas y pedidos). */
+.pago__tiempo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-sm);
+  color: var(--texto-claro);
+  font-size: .92rem;
+}
+.pago__tiempo strong { font-variant-numeric: tabular-nums; }
+.pago__tiempo--poco { border-color: var(--naranja); color: var(--oro); }
+
+/* ---------- Armado del QR ---------- */
+.qr-armado {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+  width: min(260px, 100%);
+  aspect-ratio: 1;
+  margin: 8px auto 0;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: var(--radio);
+  background: #fff;
+}
+.qr-armado i { border-radius: 3px; background: var(--morado-900); opacity: .25; }
+.qr-armado i.fija { background: var(--naranja); opacity: 1; }
+.qr-armado__linea, .qr-marco__linea {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--naranja);
+  box-shadow: 0 0 16px 4px rgba(255, 122, 26, .55);
+}
+
+/* ---------- QR listo: las esquinas quedan fuera del código para poder escanearlo ---------- */
+.qr-marco {
+  --esquina: var(--naranja);
+  position: relative;
+  width: min(296px, 100%);
+  padding: 18px;
+}
+.qr-marco::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--esquina) 0 0) 0 0 / 34px 4px,
+    linear-gradient(var(--esquina) 0 0) 0 0 / 4px 34px,
+    linear-gradient(var(--esquina) 0 0) 100% 0 / 34px 4px,
+    linear-gradient(var(--esquina) 0 0) 100% 0 / 4px 34px,
+    linear-gradient(var(--esquina) 0 0) 0 100% / 34px 4px,
+    linear-gradient(var(--esquina) 0 0) 0 100% / 4px 34px,
+    linear-gradient(var(--esquina) 0 0) 100% 100% / 34px 4px,
+    linear-gradient(var(--esquina) 0 0) 100% 100% / 4px 34px;
+  background-repeat: no-repeat;
+}
+.pago__qr .qr-marco img { position: relative; display: block; width: 100%; animation: none; }
+
+/* ---------- Pago recibido ---------- */
+.pago-listo { display: grid; justify-items: center; gap: 12px; padding: 26px 0; text-align: center; }
+.pago-listo svg { width: 92px; height: 92px; color: #4ade80; }
+.pago-listo circle, .pago-listo path { stroke-dasharray: 160; }
+.pago-listo strong { color: #fff; font-size: 1.35rem; }
+
+.confirmada:has(.pago-listo) :is(#conf-titulo, #conf-texto, .conf-pago__titulo, #conf-liberar) { display: none; }
+.en-pago > :is(.confirmada__icono, .comprobante__negocio, .comprobante__placa),
+.es-comprobante > .resumen, .es-comprobante > .comprobante__negocio,
+#pedido-contenido.es-comprobante > .resumen { display: none; }
+
+/* ---------- Recibo ---------- */
+.recibo {
+  margin: 22px 0;
+  padding: clamp(18px, 4vw, 32px);
+  border-top: 6px solid var(--naranja);
+  border-radius: var(--radio);
+  background: #fff;
+  box-shadow: var(--sombra-fuerte);
+  text-align: left;
+}
+.recibo, .recibo :is(h3, p, strong, dd, td, th) { color: var(--texto); }
+.recibo :is(.recibo__cab span, .recibo__titulo div span, .recibo__monto span, dt, .recibo__nota) { color: var(--texto-suave); }
+.recibo__cab { display: flex; gap: 14px; align-items: center; }
+.recibo__cab img { flex: none; }
+.recibo__cab div { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: .85rem; line-height: 1.45; }
+.recibo__cab strong { font-size: 1.2rem; letter-spacing: .04em; }
+.recibo__titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--borde);
+}
+.recibo__titulo h3 { margin: 0; font-size: 1.2rem; }
+.recibo .recibo__sello {
+  padding: 5px 12px;
+  border: 2px solid var(--ok);
+  border-radius: 8px;
+  color: #146c3b;
+  font-weight: 800;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+.recibo__monto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: var(--radio-sm);
+  background: var(--naranja-claro);
+}
+.recibo__monto strong { font-size: 1.9rem; line-height: 1.1; }
+.recibo__datos { margin: 0 0 16px; }
+.recibo__datos div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--borde); font-size: .92rem; }
+.recibo__datos dt { flex: none; max-width: 48%; }
+.recibo__datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 700; text-align: right; }
+.recibo__detalle { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.recibo__detalle :is(th, td) { padding: 8px 0; border-bottom: 1px solid var(--borde); font-weight: 400; text-align: left; }
+.recibo__detalle thead th { font-weight: 700; }
+.recibo__detalle :is(td, thead th:last-child) { padding-left: 12px; text-align: right; white-space: nowrap; }
+.recibo__detalle .recibo__total :is(th, td) { border-bottom: 2px solid var(--texto); font-weight: 800; }
+.recibo__nota { margin: 14px 0 0; font-size: .8rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .qr-armado i:not(.fija) { animation: armar-celda 1.1s calc(var(--t) * 60ms) ease-in-out infinite alternate; }
+  .qr-armado__linea { animation: escanear-qr 1.25s ease-in-out infinite alternate; opacity: 1; }
+  .qr-marco img { animation: revelar-qr 1.15s cubic-bezier(.4, 0, .2, 1) both !important; }
+  .qr-marco__linea { animation: escanear-una-vez 1.2s cubic-bezier(.4, 0, .2, 1) both; }
+  .qr-marco::before { animation: latir-esquinas 1.8s 1.2s ease-in-out infinite; }
+  .pago-listo circle { animation: trazar-pago .7s ease-out backwards; }
+  .pago-listo path { animation: trazar-pago .6s .45s ease-out backwards; }
+  .pago-listo > :not(svg) { animation: surgir-recibo .45s .7s ease-out backwards; }
+  .recibo { animation: salir-recibo .9s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .recibo__sello { animation: sellar .4s .75s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+}
+@keyframes armar-celda { from { opacity: .08; scale: .5; } to { opacity: 1; scale: 1; } }
+@keyframes escanear-qr { from { top: 4%; } to { top: 95%; } }
+@keyframes escanear-una-vez {
+  from { top: 0; opacity: 1; }
+  90% { opacity: 1; }
+  to { top: 100%; opacity: 0; }
+}
+@keyframes revelar-qr { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes latir-esquinas { 50% { opacity: .35; } }
+@keyframes trazar-pago { from { stroke-dashoffset: 160; } to { stroke-dashoffset: 0; } }
+@keyframes surgir-recibo { from { opacity: 0; translate: 0 10px; } }
+@keyframes salir-recibo { from { clip-path: inset(0 0 100% 0); translate: 0 -18px; } to { clip-path: inset(0); } }
+@keyframes sellar { from { opacity: 0; scale: 2; } }
+
+@media print {
+  #confirmada.es-comprobante > :not(#conf-recibo),
+  #pedido-contenido.es-comprobante > :not(#pedido-recibo),
+  body:has(.recibo) :is(.pagina-cab, .skip-link, .progreso-lectura, .arriba, .toast) { display: none !important; }
+  body:has(.recibo) { background: #fff; }
+  body:has(.recibo) .reserva { padding: 0; }
+  .recibo {
+    margin: 0;
+    animation: none !important;
+    border: 1px solid #bbb;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    break-inside: avoid;
+  }
+}

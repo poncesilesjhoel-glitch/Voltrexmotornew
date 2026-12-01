@@ -6,7 +6,7 @@ Sitio en HTML, CSS y JavaScript puros (sin frameworks) con backend PHP y precios
 - Reservas en 5 pasos: servicio, síntomas, calendario con horas bloqueadas, datos y pago del adelanto.
 - Dos catálogos separados: **Repuestos para vehículos** (filtros, frenos, baterías, llantas, bujías…) y **Tienda de aceites y fluidos** (aceite de motor, líquido de frenos, refrigerante, ATF, etc.), con carrito, checkout y página de pedido (`pedido.html`).
 - **Auxilio vial** (`auxilio.html`): el cliente pide grúa, paso de corriente, cambio de llanta o ayuda por una falla, comparte su ubicación GPS o una dirección y la solicitud llega al WhatsApp del taller con enlace al mapa.
-- Pagos en línea con **QR Simple del BNB** (pagable desde cualquier banco), **tarjeta con dLocal Go** y, como respaldo, el **QR fijo** de tu cuenta.
+- Pagos en línea con **QR de Banco Económico** (pagable desde cualquier banco), **tarjeta con dLocal Go** y, como respaldo, el **QR fijo** de tu cuenta.
 - **Panel `admin.html`** con usuario y contraseña propios: reservas, pedidos, catálogo con fotos, servicios y precios, horarios, medios de pago y datos del negocio.
 - Páginas legales completas: términos, envíos, reembolsos y privacidad.
 
@@ -28,22 +28,37 @@ Entra a `https://voltrex.poncesiles.com/admin.html`.
 | **Pedidos** | Pedidos de la tienda: estado (pagado, en preparación, enviado, entregado), pagos y comprobantes. |
 | **Catálogo** | Agregar, editar y eliminar productos en las secciones **Piezas de automóviles** y **Aceites y fluidos**, cambiar precios, subir fotos, marcar agotados y administrar categorías. |
 | **Servicios y agenda** | Servicios reservables y sus precios, horario, duración del turno, pausa, días de atención, feriados, % de adelanto y horas para cancelar. |
-| **Pagos** | Conectar el QR del BNB, dLocal Go y el QR fijo. Botón **Probar conexión** para cada uno. |
+| **Pagos** | Conectar el QR de Banco Económico, dLocal Go y el QR fijo. Botón **Probar conexión** para cada uno. |
 | **Negocio** | Nombre, titular, NIT, ciudad, dirección, correo, WhatsApp y horario que se muestran en todo el sitio. |
 
 Todo lo que guardas en el panel se ve en el sitio al instante, sin tocar código.
 
 ## 2. Pagos
 
-### QR Simple del BNB
+### QR de Banco Económico
 
-1. Pide a tu ejecutivo del BNB el acceso a la **API QR Simple (Open Banking)**. Te entregan un `accountId` y un `authorizationId`, primero de pruebas y luego de producción.
-2. En **Panel › Pagos › QR Simple — BNB** pégalos, elige el entorno (pruebas o producción), marca **Activar** y pulsa **Probar conexión**.
-3. Si el BNB te pide una URL de notificación, registra la que muestra el panel: `https://voltrex.poncesiles.com/api/webhook-bnb.php`. Es opcional: mientras el cliente tiene el QR abierto, el sitio consulta el estado cada 5 segundos.
+1. Pide a Banco Económico el acceso a su **API de Cobros QR Simple**. Necesitas la **URL**, el **usuario**, la **contraseña** de ese usuario y la **llave AES** (32 caracteres), además del **número de cuenta** en bolivianos que recibirá los pagos.
+2. En **Panel › Pagos › QR — Banco Económico** complétalos, marca **Activar** y pulsa **Probar conexión** (también guarda los datos).
+3. Haz un pago real de monto pequeño y comprueba que se confirme y que llegue a tu cuenta.
+4. Opcional: envía al banco la URL de notificación que muestra el panel (`https://voltrex.poncesiles.com/api/webhook-baneco.php`). Así el pago también se confirma si el cliente cierra la página.
 
-Para cada reserva o pedido, el sitio genera un QR de un solo uso por el monto exacto. Cuando el cliente paga desde la app de su banco, la reserva se confirma sola y llegan los correos.
+Para cada reserva o pedido se genera un QR de un solo uso por el monto exacto, válido hasta el día siguiente. Mientras el cliente lo tiene abierto, el sitio consulta el estado cada 10 segundos. Solo se confirma si el banco informa `statusQrCode = 1` (0 pendiente, 9 anulado) y el monto completo en BOB. Al pedir otro QR para el mismo cobro, primero se comprueba si el anterior se pagó y, si no, se intenta anular.
 
-> Endpoints usados: `POST /ClientAuthentication.API/api/v1/auth/token`, `POST /QRSimple.API/api/v1/main/getQRWithImageAsync` y `POST /QRSimple.API/api/v1/main/getQRStatusAsync` sobre `https://test.bnb.com.bo` (pruebas) o `https://marketapi.bnb.com.bo` (producción). Si el BNB te indica otra dirección, ponla en el campo **URL base** del panel. El código está en `api/_lib.php` (funciones `bnb…`).
+**Importante:** el banco puede bloquear al usuario por intentos fallidos, y se desbloquea en agencia. Por eso, si rechaza los datos, el sitio no vuelve a intentarlo hasta que los cambies o pulses **Probar conexión**.
+
+> Endpoints: `POST /api/authentication/authenticate`, `POST /api/qrsimple/generateQR`, `GET /api/qrsimple/v2/statusQR/{id}` y `DELETE /api/qrsimple/cancelQR`. La contraseña y la cuenta se envían cifradas (AES-256-CBC). El código está en `api/_lib.php` (funciones `baneco…`). La conexión con el BNB se conserva y solo aparece en el panel si ya estaba configurada.
+
+### Binance Pay
+
+1. Necesitas una cuenta **Binance Merchant** aprobada (una cuenta personal no sirve). En [merchant.binance.com](https://merchant.binance.com/en) crea la **API Key** y la **Secret Key** con permiso **Process Payment**. La Secret Key se muestra una sola vez.
+2. En **Panel › Pagos › Binance Pay** escríbelas, pon el **tipo de cambio** (cuántos Bs vale 1 USDT), marca **Activar** y pulsa **Probar conexión** (también guarda los datos).
+3. Haz un pago real pequeño y comprueba que se confirme y que llegue a tu cuenta.
+
+Se cobra en **USDT**, redondeando hacia arriba al centavo. El cliente ve el monto y el tipo de cambio antes de pagar. Cada orden conserva su monto aunque después cambies el tipo de cambio: **actualízalo con frecuencia**. Solo se confirma si Binance informa `PAID`, en USDT y por el monto completo. Al cambiar de método, primero se revisa si el cobro anterior se pagó y se intenta cerrar; si Binance está procesando un pago, no se crea otro.
+
+La hora del servidor debe ser exacta: Binance solo acepta peticiones con un desfase de hasta 1 segundo. Si en tu portal restringes las IP, agrega la del servidor. El aviso de pago (`api/webhook-binance.php`) se configura solo en cada orden cuando el sitio usa `https`.
+
+> Endpoints: `POST /binancepay/openapi/v3/order`, `/v2/order/query` y `/order/close` en `https://bpay.binanceapi.com` (no se encontró un entorno de pruebas). El código está en `api/_lib.php` (funciones `binance…`).
 
 ### Tarjeta con dLocal Go
 
@@ -57,7 +72,11 @@ El cliente paga en el checkout seguro de dLocal Go y vuelve al sitio. dLocal Go 
 
 En **Panel › Pagos › QR fijo** sube la imagen del QR de cobro de tu cuenta. El cliente paga, adjunta su comprobante y tú lo verificas y marcas como pagado en **Reservas** o **Pedidos**.
 
-Si no hay ningún medio activo, la reserva queda apartada y el sitio indica que coordinarás el pago.
+**El turno se aparta durante 15 minutos desde el inicio del pago.** Generar otro QR conserva la hora de vencimiento. Al cumplirse el plazo, el turno queda libre y el intento impago queda fuera del panel y del historial del cliente. El servidor borra los intentos que ya puede descartar y conserva las referencias que aún necesita para conciliar un cobro. Un pago que llega tarde se confirma si el turno sigue libre. Si el horario ya está ocupado, aparece en el panel como **Por reprogramar**. Los avisos recibidos con QR fijo quedan pendientes de verificación por el taller. Si no hay ningún medio de pago activo, no se puede reservar en línea.
+
+El contenedor revisa las reservas vencidas cada minuto mientras está en marcha. La limpieza también se ejecuta cuando el sitio consulta o recibe reservas y pagos. En un servidor PHP sin Docker, puedes ejecutar `php api/_limpiar-reservas.php` cada minuto con el programador del hosting para limpiar también sin tráfico.
+
+Al confirmarse el pago, el cliente ve un **recibo** con los datos del negocio, el monto y la fecha y hora que informa el banco. **No es una factura fiscal.**
 
 Las llaves secretas se guardan en la base de datos y el panel solo muestra los últimos 4 caracteres.
 
@@ -89,14 +108,14 @@ No guarda datos en el servidor: funciona incluso si la base de datos no está di
 │   └── js/
 │       ├── config.js               Datos base del negocio, moneda y backend
 │       ├── common.js               Datos del sitio, formato Bs, utilidades
-│       ├── pagos.js                Pantalla de pago (QR BNB, tarjeta, QR fijo)
+│       ├── pagos.js                Pantalla de pago (QR del banco, tarjeta, QR fijo)
 │       ├── reservar.js  tienda.js  pedido.js  admin.js  inicio.js  anim.js  auxilio.js  cuenta.js
 └── api/
-    ├── _lib.php                    Base de datos, ajustes, sesión, BNB y dLocal
+    ├── _lib.php                    Base de datos, ajustes, sesión, Banco Económico, BNB y dLocal
     ├── publico.php                 Datos públicos (negocio, catálogo, servicios, pagos)
     ├── admin.php                   API del panel
     ├── reservas.php  pedidos.php  pago.php  imagen.php  contacto.php
-    ├── webhook-bnb.php  webhook-dlocal.php
+    ├── webhook-baneco.php  webhook-binance.php  webhook-bnb.php  webhook-dlocal.php
     └── config.example.php          Plantilla de configuración (copia como config.php)
 ```
 
@@ -136,7 +155,7 @@ Con un servidor de correo disponible se envían avisos al crear una reserva o pe
 
 - La contraseña del panel se guarda con `password_hash`, y las sesiones usan un token firmado que vence a las 12 horas.
 - El servidor recalcula precios, totales y disponibilidad: el cliente no puede alterar montos desde el navegador.
-- Los pagos solo se marcan como pagados después de consultar al BNB o a dLocal Go con tus credenciales.
+- Los pagos solo se marcan como pagados después de consultar al banco o a dLocal Go con tus credenciales.
 - `admin.html` y `pedido.html` están excluidos de los buscadores.
 
 ## 10. Fotos y créditos

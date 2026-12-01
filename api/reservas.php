@@ -4,7 +4,9 @@
    GET  ?accion=ping                      -> comprueba que el backend funciona
    GET  ?accion=ocupados&fecha=AAAA-MM-DD -> horas ya reservadas
    GET  ?accion=consultar&codigo=AM-XXX   -> estado público de una reserva
-   POST {accion:"crear", ...}             -> crea una reserva y envía correos
+   POST {accion:"crear", ...}             -> aparta el turno para pagarlo; la
+                                             reserva se genera al confirmarse el pago
+   POST {accion:"liberar", codigo}        -> deja el pago y libera el turno
    POST {accion:"estado", codigo, estado} -> (panel) confirmar/cancelar
    POST {accion:"pagado", codigo, pagado} -> (panel) marcar adelanto pagado
    ===================================================================== */
@@ -48,21 +50,27 @@ switch ($accion) {
         responder(['ok' => true, 'almacen' => bd() ? 'base de datos' : 'archivo']);
 
     case 'ocupados':
+        depurarReservasVencidas();
         $fecha = texto($in['fecha'] ?? '', 10);
         $horas = conReservas(function (array $l) use ($fecha) {
             $h = [];
-            foreach ($l as $r) if ($r['fecha'] === $fecha && $r['estado'] !== 'cancelada') $h[] = $r['hora'];
+            foreach ($l as $r) if ($r['fecha'] === $fecha && ocupaTurno($r)) $h[] = $r['hora'];
             return $h;
         });
         responder(['ok' => true, 'horas' => array_values(array_unique($horas))]);
 
     case 'consultar':
+        depurarReservasVencidas();
         $r = buscarRegistro('reservas', strtoupper(texto($in['codigo'] ?? '', 12)));
-        if (!$r) responder(['ok' => false, 'error' => 'Reserva no encontrada.'], 404);
+        if (!$r) responder(['ok' => false, 'noEncontrada' => true, 'error' => 'Reserva no encontrada.'], 404);
         responder(['ok' => true, 'reserva' => publica($r), 'metodos' => metodosPago()]);
 
     case 'crear':
         if ($metodo !== 'POST') responder(['ok' => false, 'error' => 'Método no permitido.'], 405);
+        if (!metodosPago()) responder(['ok' => false, 'error' => 'El pago en línea no está disponible en este momento. Escríbenos por WhatsApp para reservar.'], 503);
+        // Si esta persona dejó un pago a medias, se libera ese turno antes de apartar otro.
+        $anterior = strtoupper(texto($in['reemplaza'] ?? '', 12));
+        if ($anterior !== '') liberarTurno($anterior);
         $R = reglas();
         $s = servicio(texto($in['servicio'] ?? '', 40));
         if (!$s) responder(['ok' => false, 'error' => 'Servicio no válido.'], 422);
@@ -94,41 +102,40 @@ switch ($accion) {
             'sintomas' => $sintomas, 'otroSintoma' => texto($in['otroSintoma'] ?? '', 500),
             'fecha' => $fecha, 'hora' => $hora, 'cliente' => $cliente, 'vehiculo' => $vehiculo,
             'precio' => $precio, 'porcentaje' => $porcentaje, 'adelanto' => round($precio * $porcentaje / 100, 2),
-            'estado' => 'pendiente', 'pagado' => false, 'pagoReportado' => false, 'creada' => date('c'),
+            'estado' => 'en_pago', 'pagado' => false, 'pagoReportado' => false,
         ];
         $cli = clienteActual();
         if ($cli) $reserva['clienteId'] = $cli['codigo'];
 
+        // Pagos vencidos de este mismo turno: se confirma si alguno se pagó y se anulan sus QR.
+        depurarReservasVencidas();
+        $vencidos = conReservas(fn(array $l) => array_column(array_filter($l, fn($x) => reservaVencida($x, time())
+            && $x['fecha'] === $fecha && $x['hora'] === $hora && !empty($x['qrIds'])), 'codigo'));
+        foreach ($vencidos as $v) liberarTurno($v);
+
         $resultado = conReservas(function (array &$l) use (&$reserva) {
-            foreach ($l as $x) {
-                if ($x['fecha'] === $reserva['fecha'] && $x['hora'] === $reserva['hora'] && $x['estado'] !== 'cancelada') return false;
-            }
+            if (turnoTomado($l, $reserva)) return false;
+            $creada = time();
+            $reserva['creada'] = date('c', $creada);
+            $reserva['venceEn'] = $creada + SEGUNDOS_RETENCION;
             $reserva['codigo'] = codigoNuevo('AM-', array_column($l, 'codigo'));
             $l[] = $reserva;
             return true;
         }, true);
-        if (!$resultado) responder(['ok' => false, 'codigo' => 'ocupado', 'error' => 'Esa hora acaba de ser reservada por otra persona.'], 409);
+        if (!$resultado) responder(['ok' => false, 'codigo' => 'ocupado', 'error' => 'Esa hora ya está reservada o alguien la está pagando ahora.'], 409);
+        // Sin correos todavía: se envían cuando el pago se confirma (marcarPagado).
+        responder(['ok' => true, 'reserva' => publica($reserva), 'metodos' => metodosPago()]);
 
-        $horas = (int)$R['horasCancelacion'];
-        $politica = '<p style="font-size:13px;color:#5b5670">Política: si cancelas o reprogramas con al menos ' . $horas
-            . ' horas de anticipación, te devolvemos el adelanto o reprogramamos sin costo. Con menos de ' . $horas
-            . ' horas el adelanto no es reembolsable, pero puedes usarlo una vez para reprogramar dentro de 30 días.</p>';
-        $enlace = '<p><a href="' . htmlspecialchars(urlBase()) . '/reservar.html?codigo=' . $reserva['codigo'] . '">Ver mi reserva y pagar</a></p>';
-        $taller = correoTaller();
-
-        $okCliente = enviarCorreo($cliente['correo'], 'Reserva ' . $reserva['codigo'] . ' registrada',
-            '<p>Hola ' . htmlspecialchars($cliente['nombre']) . ',</p><p>Registramos tu reserva. Para confirmarla, paga el adelanto de <b>'
-            . dinero($reserva['adelanto']) . '</b>. El saldo se paga en el taller.</p>' . tablaReserva($reserva) . $enlace . $politica, $taller);
-        if ($taller) {
-            enviarCorreo($taller, 'Nueva reserva ' . $reserva['codigo'] . ' – ' . $fecha . ' ' . $hora,
-                '<p>Nueva reserva recibida desde el sitio web.</p>' . tablaReserva($reserva)
-                . '<p>Gestiónala en el panel: ' . htmlspecialchars(urlBase()) . '/admin.html</p>', $cliente['correo']);
-        }
-        responder(['ok' => true, 'reserva' => publica($reserva), 'metodos' => metodosPago(), 'correoEnviado' => $okCliente]);
+    case 'liberar': // El cliente deja el pago para elegir otro horario
+        if ($metodo !== 'POST') responder(['ok' => false, 'error' => 'Método no permitido.'], 405);
+        $codigo = strtoupper(texto($in['codigo'] ?? '', 12));
+        if (liberarTurno($codigo)) responder(['ok' => true, 'pagado' => true, 'registro' => publica(buscarRegistro('reservas', $codigo))]);
+        responder(['ok' => true, 'pagado' => false]);
 
     case 'estado':
     case 'pagado':
         verificarSesion($in);
+        depurarReservasVencidas();
         $codigo = texto($in['codigo'] ?? '', 12);
         $nuevo = texto($in['estado'] ?? '', 12);
         if ($accion === 'estado' && !in_array($nuevo, ['pendiente', 'confirmada', 'cancelada', 'completada'], true)) {
@@ -136,11 +143,9 @@ switch ($accion) {
         }
         $r = conReservas(function (array &$l) use ($codigo, $accion, $nuevo, $in) {
             foreach ($l as &$x) {
-                if ($x['codigo'] !== $codigo) continue;
+                if ($x['codigo'] !== $codigo || $x['estado'] === 'en_pago' || reservaVencida($x, time())) continue;
                 if ($accion === 'estado') {
-                    if ($nuevo !== 'cancelada' && $x['estado'] === 'cancelada') {
-                        foreach ($l as $y) if ($y['codigo'] !== $codigo && $y['fecha'] === $x['fecha'] && $y['hora'] === $x['hora'] && $y['estado'] !== 'cancelada') return 'ocupada';
-                    }
+                    if ($nuevo !== 'cancelada' && !ocupaTurno($x) && turnoTomado($l, $x)) return 'ocupada';
                     $x['estado'] = $nuevo;
                 } else {
                     $x['pagado'] = (bool)($in['pagado'] ?? false);

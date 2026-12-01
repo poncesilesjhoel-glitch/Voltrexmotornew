@@ -25,9 +25,9 @@ foreach (['reservas' => 'reserva', 'pedidos' => 'pedido'] as $col => $tipo) {
     if ($x) { $encontrado = [$tipo, $x]; break; }
 }
 
-if ($encontrado && bnbQrPagado($qrId)) {
+if ($encontrado && strncmp($qrId, 'be:', 3) !== 0) {
     [$tipo, $x] = $encontrado;
     $monto = $tipo === 'pedido' ? (float)$x['total'] : (float)$x['adelanto'];
-    marcarPagado($tipo, $x['codigo'], 'QR BNB', $qrId, $monto);
+    confirmarQr($tipo, $x['codigo'], $qrId, $monto);
 }
 responder(['success' => true, 'message' => 'OK']);

@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var e = function (t) { return TY.escapar(t); };
   var EST_PEDIDO = { pendiente: "Pendiente de pago", pagado: "Pagado", preparando: "En preparación", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
-  var EST_RESERVA = { pendiente: "Pendiente", confirmada: "Confirmada", completada: "Completada", cancelada: "Cancelada" };
+  var EST_RESERVA = { pendiente: "Pendiente", confirmada: "Confirmada", completada: "Completada", cancelada: "Cancelada", por_reprogramar: "Por reprogramar" };
 
   function msg(form, texto, tipo) {
     form.querySelector(".msg").innerHTML = texto ? '<p class="mensaje mensaje--' + (tipo || "error") + '">' + e(texto) + "</p>" : "";
@@ -52,12 +52,12 @@
     b.disabled = true; msg(f, "");
     var usuario = f.correo.value.trim(), clave = f.clave.value;
 
-    // Si son los datos del administrador, entra directo al panel
+    // Si son los datos del administrador, vuelve al sitio con el botón "Panel admin" arriba
     function comoAdmin(errorCliente) {
       return TY.api("admin.php", { accion: "login", usuario: usuario, clave: clave }).then(function (a) {
         if (a.ok) {
           try { sessionStorage.setItem("automax_admin_token", a.token); } catch (x) { /* nada */ }
-          location.href = "admin.html";
+          location.href = volver() || "index.html";
           return;
         }
         b.disabled = false;

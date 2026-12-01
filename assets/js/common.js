@@ -16,7 +16,7 @@
     horaApertura: "08:00", horaCierre: "17:00", pausas: [{ desde: "12:00", hasta: "13:00" }],
     diasLaborables: [1, 2, 3, 4, 5], diasMaximosAnticipacion: 45, feriados: [],
     servicios: [
-      { id: "revision", nombre: "Revisión general", precio: 300, descripcion: "Inspección de 40 puntos con reporte escrito." },
+      { id: "revision", nombre: "Revisión general", precio: 200, descripcion: "Inspección de 40 puntos con reporte escrito." },
       { id: "aceite", nombre: "Cambio de aceite", precio: 100, descripcion: "Cambio de aceite y filtro, revisión de niveles." },
       { id: "frenos", nombre: "Frenos", precio: 200, descripcion: "Diagnóstico de pastillas, discos y líquido." },
       { id: "suspension", nombre: "Suspensión", precio: 200, descripcion: "Amortiguadores, rótulas, bujes y terminales." },
@@ -50,6 +50,10 @@
     } catch (e) {
       return (CFG.moneda || "") + " " + Number(valor).toFixed(2);
     }
+  }
+
+  function usdt(valor) {
+    return new Intl.NumberFormat(CFG.locale || "es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor) + " USDT";
   }
 
   function escapar(t) {
@@ -188,6 +192,38 @@
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="cuenta-btn__txt">Ingresar</span>';
     }
     if (/cuenta\.html$/.test(location.pathname)) b.setAttribute("aria-current", "page");
+    pintarBotonAdmin();
+  }
+
+  /* Botón al panel: solo es un acceso directo. El servidor valida la sesión en cada acción. */
+  function haySesionAdmin() {
+    try {
+      var cuerpo = (sessionStorage.getItem("automax_admin_token") || "").split(".")[0];
+      if (!cuerpo) return false;
+      return JSON.parse(atob(cuerpo.replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000 > Date.now();
+    } catch (e) { return false; }
+  }
+
+  function pintarBotonAdmin() {
+    var acc = document.querySelector(".header__acciones");
+    if (!acc || !CFG.API_URL || /admin\.html$/.test(location.pathname)) return;
+    var activa = haySesionAdmin();
+    var b = acc.querySelector(".admin-btn");
+    var cuenta = acc.querySelector(".cuenta-btn");
+    if (activa && !b) {
+      b = document.createElement("a");
+      b.className = "admin-btn";
+      b.href = "admin.html";
+      b.title = "Panel admin";
+      b.setAttribute("aria-label", "Panel admin");
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>' +
+        '<span class="admin-btn__txt">Panel</span><span class="admin-btn__corto">Admin</span>';
+      acc.insertBefore(b, cuenta || acc.querySelector(".nav-toggle"));
+    } else if (!activa && b) {
+      b.remove();
+    }
+    // Con sesión de administrador, "Ingresar" sobra; una cuenta de cliente abierta sí se conserva.
+    if (cuenta) cuenta.hidden = activa && !cliente.token();
   }
 
   var tokenAdmin = "";
@@ -274,7 +310,7 @@
   }
 
   window.TY = {
-    cfg: CFG, negocio: N, moneda: moneda, escapar: escapar, enlaceWhatsApp: enlaceWhatsApp,
+    cfg: CFG, negocio: N, moneda: moneda, usdt: usdt, escapar: escapar, enlaceWhatsApp: enlaceWhatsApp,
     ubicacion: ubicacion, cargarReservas: cargarReservas, cargarDatos: cargarDatos, apiDisponible: apiDisponible, api: api,
     aviso: aviso, rellenarConfig: rellenarConfig, comprimirImagen: comprimirImagen,
     usarToken: function (t) { tokenAdmin = t || ""; },
@@ -285,6 +321,8 @@
     rellenarConfig();
     pintarBotonCuenta();
     iniciarMenu();
+    // Al volver con "Atrás", el navegador puede mostrar la página como estaba antes de cerrar sesión.
+    window.addEventListener("pageshow", pintarBotonAdmin);
     cargarDatos().then(function () { rellenarConfig(); rellenarReservas(); });
   });
 })();

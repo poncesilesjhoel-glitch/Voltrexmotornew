@@ -10,13 +10,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=brujula">
+  <link rel="stylesheet" href="assets/css/movimiento.css?v=ritmo">
+  <link rel="stylesheet" href="assets/css/comprobante.css">
+  <link rel="stylesheet" href="assets/css/pago.css">
   <script>document.documentElement.classList.add("js");</script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/common.js" defer></script>
-  <script src="assets/js/pagos.js" defer></script>
-  <script src="assets/js/reservar.js" defer></script>
-  <script src="assets/js/anim.js" defer></script>
+  <script src="assets/js/pagos.js?v=binance" defer></script>
+  <script src="assets/js/reservar.js?v=brujula" defer></script>
+  <script src="assets/js/anim.js?v=pista" defer></script>
 </head>
 <body class="oscuro">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -95,9 +98,16 @@
               <div class="agenda">
                 <div class="calendario">
                   <div class="calendario__cab">
-                    <button type="button" id="mes-ant" aria-label="Mes anterior">‹</button>
-                    <h3 id="mes-titulo" aria-live="polite"></h3>
-                    <button type="button" id="mes-sig" aria-label="Mes siguiente">›</button>
+                    <button type="button" id="mes-ant" aria-label="Mes anterior" aria-controls="calendario">
+                      <span class="calendario__flecha calendario__flecha--anterior" aria-hidden="true"></span>
+                    </button>
+                    <div class="calendario__mes">
+                      <span class="calendario__brujula" aria-hidden="true"><span class="calendario__aguja"></span></span>
+                      <h3 id="mes-titulo" aria-live="polite"></h3>
+                    </div>
+                    <button type="button" id="mes-sig" aria-label="Mes siguiente" aria-controls="calendario">
+                      <span class="calendario__flecha" aria-hidden="true"></span>
+                    </button>
                   </div>
                   <div class="calendario__grid" id="calendario"></div>
                 </div>
@@ -127,6 +137,11 @@
                   <label for="r-correo">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
                   <input id="r-correo" name="correo" type="email" autocomplete="email" required maxlength="120">
                 </div>
+                <div class="campo completo" id="campo-vehiculo" hidden>
+                  <label for="r-vehiculo">Tus vehículos</label>
+                  <select id="r-vehiculo" aria-describedby="r-vehiculo-ayuda"></select>
+                  <small class="ayuda" id="r-vehiculo-ayuda" style="color:var(--texto-tenue)">Elige uno para completar la marca, el modelo, el año y la placa. Puedes corregirlos.</small>
+                </div>
                 <div class="campo">
                   <label for="r-marca">Marca <span class="req" aria-hidden="true">*</span></label>
                   <input id="r-marca" name="marca" type="text" required maxlength="40" placeholder="Ej.: Chevrolet">
@@ -141,7 +156,8 @@
                 </div>
                 <div class="campo">
                   <label for="r-placa">Placa <span class="req" aria-hidden="true">*</span></label>
-                  <input id="r-placa" name="placa" type="text" required maxlength="12" style="text-transform:uppercase" autocapitalize="characters">
+                  <input id="r-placa" name="placa" type="text" required maxlength="12" style="text-transform:uppercase" aria-describedby="r-placa-ayuda" autocapitalize="characters">
+                  <small class="ayuda" id="r-placa-ayuda" style="color:var(--texto-tenue)">¿No recuerdas los datos de tu vehículo? Consulta sus datos técnicos en la <a href="https://www.ruat.gob.bo/vehiculos/consultadetallada/InicioBusquedaVehiculo.jsf" target="_blank" rel="noopener noreferrer">página oficial del RUAT<span class="sr-only"> (se abre en una pestaña nueva)</span></a>. Te pedirá tu placa, el número de tu certificado de propiedad (CRPVA) y un captcha. Luego vuelve y completa el formulario.</small>
                 </div>
               </div>
             </fieldset>
@@ -160,7 +176,7 @@
               </div>
 
               <label class="check" style="margin-bottom:10px"><input type="checkbox" id="acepto-politica"> <span>Leí y acepto la política de cancelación, los <a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de Privacidad</a>.</span></label>
-              <p class="ayuda" style="font-size:.85rem;color:var(--texto-suave)">En el siguiente paso eliges cómo pagar: <strong>QR</strong> (desde la app de cualquier banco de Bolivia) o <strong>tarjeta</strong> de débito o crédito con dLocal Go. Nunca almacenamos los datos de tu tarjeta.</p>
+              <p class="ayuda" style="font-size:.85rem;color:var(--texto-suave)">En el siguiente paso eliges entre los medios de pago disponibles, como <strong>QR</strong> (desde la app de cualquier banco de Bolivia), <strong>Binance Pay</strong> (en USDT) o <strong>tarjeta</strong> con dLocal Go. Nunca almacenamos los datos de tu tarjeta.</p>
             </fieldset>
 
             <div id="reserva-msg" role="alert" aria-live="assertive"></div>
@@ -170,7 +186,7 @@
               <button type="button" class="btn btn--primario" id="btn-siguiente">Continuar →</button>
               <button type="button" class="btn btn--primario" id="btn-pagar" hidden>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                Reservar y pagar adelanto
+                Pagar adelanto y reservar
               </button>
             </div>
           </form>
@@ -185,15 +201,18 @@
       <!-- Pantalla de reserva confirmada -->
       <div id="confirmada" class="confirmada" hidden tabindex="-1">
         <div class="confirmada__icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
-        <h2 id="conf-titulo">¡Reserva registrada!</h2>
-        <p id="conf-texto">Guarda tu código de reserva. Lo necesitarás para cualquier cambio o cancelación.</p>
-        <div class="codigo" id="conf-codigo"></div>
+        <p class="comprobante__negocio" data-cfg="negocio.nombre">VOLTREX MOTORS</p>
+        <h2 id="conf-titulo">Reserva registrada</h2>
+        <p id="conf-texto">Al llegar al taller, presenta la placa de tu vehículo.</p>
+        <div class="comprobante__placa"><span>Placa del vehículo</span><strong id="conf-placa"></strong></div>
         <div id="conf-pago"></div>
+        <div id="conf-recibo"></div>
         <div class="resumen"><dl id="conf-resumen"></dl></div>
         <p id="conf-correo" class="actualizado"></p>
         <div class="acciones">
+          <button type="button" class="btn btn--borde" id="conf-liberar" hidden>Elegir otro horario</button>
           <a class="btn btn--borde" href="#" id="conf-wa" hidden>Enviar reserva por WhatsApp</a>
-          <button type="button" class="btn btn--borde" onclick="window.print()">Imprimir comprobante</button>
+          <button type="button" class="btn btn--borde" id="conf-imprimir" onclick="window.print()" hidden>Imprimir o guardar recibo</button>
           <a class="btn btn--oscuro" href="index.html">Volver al inicio</a>
         </div>
       </div>

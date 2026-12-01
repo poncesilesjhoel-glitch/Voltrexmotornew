@@ -75,7 +75,7 @@ switch ($accion) {
         $c = exigirCliente();
         $k = $c['codigo'];
         $pedidos = conPedidos(fn(array $l) => array_values(array_filter($l, fn($p) => ($p['clienteId'] ?? '') === $k)));
-        $reservas = conReservas(fn(array $l) => array_values(array_filter($l, fn($r) => ($r['clienteId'] ?? '') === $k)));
+        $reservas = array_values(array_filter(listaReservas(), fn($r) => ($r['clienteId'] ?? '') === $k));
         responder([
             'ok' => true, 'cliente' => clientePublico($c),
             'pedidos' => array_reverse(array_map('pedidoPublico', $pedidos)),
@@ -111,7 +111,7 @@ switch ($accion) {
     case 'listar':
         verificarSesion($in);
         $pedidos = conPedidos(fn(array $l) => $l);
-        $reservas = conReservas(fn(array $l) => $l);
+        $reservas = listaReservas();
         $lista = conColeccion('clientes', fn(array $l) => $l);
         $salida = [];
         foreach (array_reverse($lista) as $c) {
