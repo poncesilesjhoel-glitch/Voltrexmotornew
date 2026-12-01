@@ -87,11 +87,11 @@
     },
     {
       "id": "liquido-frenos",
-      "nombre": "Líquido de frenos DOT 4 (500 ml)",
+      "nombre": "Líquido de frenos Bardahl DOT 3 (350 ml)",
       "categoria": "fluidos",
       "precio": 55,
-      "descripcion": "Punto de ebullición alto para frenos ABS y de disco. Cámbialo cada 2 años. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/liquido-frenos.webp",
+      "descripcion": "Líquido sintético para frenos de disco y tambor que pidan DOT 3. Cámbialo cada 2 años.",
+      "foto": "assets/img/productos/liquido-frenos.jpg",
       "etiqueta": "Esencial",
       "disponible": true
     },
@@ -100,8 +100,8 @@
       "nombre": "Refrigerante anticongelante listo para usar (4 L)",
       "categoria": "fluidos",
       "precio": 95,
-      "descripcion": "Mezcla 50/50 que evita el sobrecalentamiento y protege el radiador contra la corrosión. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/refrigerante.webp",
+      "descripcion": "Mezcla 50/50 que evita el sobrecalentamiento y protege el radiador contra la corrosión.",
+      "foto": "assets/img/productos/refrigerante.jpg",
       "disponible": true
     },
     {
@@ -109,8 +109,8 @@
       "nombre": "Aceite mineral 15W-40 para motores diésel (5 L)",
       "categoria": "fluidos",
       "precio": 320,
-      "descripcion": "Para camionetas y vehículos diésel. Controla el hollín y protege en trabajo pesado. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/aceite-diesel.webp",
+      "descripcion": "Para camionetas y vehículos diésel. Controla el hollín y protege en trabajo pesado.",
+      "foto": "assets/img/productos/aceite-diesel.jpg",
       "disponible": true
     },
     {
@@ -118,8 +118,8 @@
       "nombre": "Aceite de transmisión automática ATF Dexron III (1 L)",
       "categoria": "fluidos",
       "precio": 75,
-      "descripcion": "Para cajas automáticas y dirección hidráulica que pidan Dexron III. Revisa el manual de tu vehículo. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/atf.webp",
+      "descripcion": "Para cajas automáticas y dirección hidráulica que pidan Dexron III. Revisa el manual de tu vehículo.",
+      "foto": "assets/img/productos/atf.jpg",
       "disponible": true
     },
     {
@@ -127,8 +127,8 @@
       "nombre": "Líquido de dirección hidráulica (1 L)",
       "categoria": "fluidos",
       "precio": 60,
-      "descripcion": "Mantiene la dirección suave y protege la bomba y las mangueras. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/direccion-hidraulica.webp",
+      "descripcion": "Mantiene la dirección suave y protege la bomba y las mangueras.",
+      "foto": "assets/img/productos/direccion-hidraulica.jpg",
       "disponible": true
     },
     {
@@ -136,8 +136,8 @@
       "nombre": "Líquido limpiaparabrisas concentrado (1 L)",
       "categoria": "fluidos",
       "precio": 25,
-      "descripcion": "Quita grasa, polvo e insectos sin dañar la pintura ni las plumillas. Rinde hasta 10 L. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/limpiaparabrisas.webp",
+      "descripcion": "Quita grasa, polvo e insectos sin dañar la pintura ni las plumillas. Rinde hasta 10 L.",
+      "foto": "assets/img/productos/limpiaparabrisas.jpg",
       "disponible": true
     },
     {
@@ -145,8 +145,8 @@
       "nombre": "Aditivo limpia inyectores para gasolina (300 ml)",
       "categoria": "fluidos",
       "precio": 45,
-      "descripcion": "Limpia inyectores y válvulas, mejora el arranque y reduce el consumo. Un frasco por tanque. Foto referencial: la marca y el envase pueden variar.",
-      "foto": "assets/img/productos/aditivo-inyectores.webp",
+      "descripcion": "Limpia inyectores y válvulas, mejora el arranque y reduce el consumo. Un frasco por tanque.",
+      "foto": "assets/img/productos/aditivo-inyectores.jpg",
       "disponible": true
     },
     {

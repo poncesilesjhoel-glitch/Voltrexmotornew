@@ -18,7 +18,7 @@ window.TALLER_CONFIG = {
     nit: "13745460",                       // NIT / RUC / identificación comercial
     pais: "Bolivia",               // País
     ciudad: "Cochabamba",                    // Ej.: "Medellín"
-    direccion: "Villa Candelaria, calle 6 y calle 5, zona norte",                 // Dirección física del taller
+    direccion: "Villa Candelaria entre calle 5 y 6, zona norte",                 // Dirección física del taller
     correo: "j2930741@gmail.com",                    // Correo de contacto (también recibe las reservas)
     whatsapp: "59174657211",                  // Solo números con código de país. Ej.: "59170000000"
     horarioTexto: "Lunes a viernes, de 8:00 a 17:00",
@@ -47,5 +47,5 @@ window.TALLER_CONFIG = {
   /* Huella SHA-256 de la contraseña inicial del panel (la que está en
      api/config.php). El panel con backend usa usuario y contraseña;
      esta huella solo queda como referencia para el modo sin backend. */
-  ADMIN_PASSWORD_SHA256: "8151b091bad3520e4d2237e6d390ae7132855a385c101eaf8d583b9b24d9ded4"
+  ADMIN_PASSWORD_SHA256: "a0934ac36dd6d0cdf84638d043781e4e11c6506d5828aef8f22a597db9a933b0"
 };
