@@ -17,8 +17,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/fotos/mercedes-g63.webp">
   <link rel="stylesheet" href="assets/css/styles.css?v=pista">
-  <link rel="stylesheet" href="assets/css/movimiento.css?v=ritmo">
-  <link rel="stylesheet" href="assets/css/portada.css?v=vehiculo">
+  <link rel="stylesheet" href="assets/css/movimiento.css?v=tipografia">
+  <link rel="stylesheet" href="assets/css/portada.css?v=tipografia">
   <link rel="stylesheet" href="assets/css/vehiculo.css?v=montaje-g63">
   <link rel="stylesheet" href="assets/css/entrada.css?v=pista">
   <script>
@@ -70,7 +70,7 @@
   <script src="assets/js/common.js" defer></script>
   <script src="assets/js/tienda.js" defer></script>
   <script src="assets/js/inicio.js" defer></script>
-  <script src="assets/js/anim.js?v=pista" defer></script>
+  <script src="assets/js/anim.js?v=tipografia" defer></script>
   <script src="assets/js/vehiculo.js?v=montaje-g63" defer></script>
 </head>
 <body class="oscuro inicio">
@@ -134,10 +134,10 @@
     <div class="portada__marco">
       <div class="portada__contenido">
         <p class="portada__categoria">Taller mecánico <span aria-hidden="true"></span> Reservas en línea</p>
-        <h1 id="hero-titulo">
-          <span class="portada__linea"><span>Tu auto,</span></span>
-          <span class="portada__linea"><span>en buenas</span></span>
-          <span class="portada__linea portada__linea--acento"><span>manos.</span></span>
+        <h1 id="hero-titulo" aria-label="Tu auto, en buenas manos.">
+          <span class="portada__linea" aria-hidden="true"><span><span>T</span><span>u</span> <span>a</span><span>u</span><span>t</span><span>o,</span></span></span>
+          <span class="portada__linea" aria-hidden="true"><span><span>e</span><span>n</span> <span>b</span><span>u</span><span>e</span><span>n</span><span>a</span><span>s</span></span></span>
+          <span class="portada__linea portada__linea--acento" aria-hidden="true"><span><span>m</span><span>a</span><span>n</span><span>o</span><span>s.</span></span></span>
         </h1>
         <p class="portada__descripcion">Reserva tu revisión, sigue el estado de tu vehículo y encuentra los repuestos que necesitas.</p>
         <div class="portada__acciones">
@@ -632,7 +632,7 @@
 
       <div class="catalogo" id="repuestos" aria-labelledby="repuestos-titulo">
         <div class="catalogo__cab" data-anim="arriba">
-          <h3 id="repuestos-titulo">Repuestos para vehículos</h3>
+          <h3 id="repuestos-titulo" class="titulo-anim">Repuestos para vehículos</h3>
           <p>Filtros, frenos, baterías, llantas, bujías y más. Indícanos marca y modelo para confirmar compatibilidad.</p>
         </div>
         <div class="productos" data-catalogo="repuestos" aria-live="polite">
@@ -642,7 +642,7 @@
 
       <div class="catalogo" id="fluidos" aria-labelledby="fluidos-titulo">
         <div class="catalogo__cab" data-anim="arriba">
-          <h3 id="fluidos-titulo">Tienda de aceites y fluidos</h3>
+          <h3 id="fluidos-titulo" class="titulo-anim">Tienda de aceites y fluidos</h3>
           <p>Aceite de motor, líquido de frenos, refrigerante, aceite de transmisión, aditivos y todo lo que tu auto necesita.</p>
         </div>
         <div class="productos" data-catalogo="fluidos" aria-live="polite">

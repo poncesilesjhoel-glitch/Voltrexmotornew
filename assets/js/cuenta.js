@@ -104,7 +104,6 @@
     var c = r.cliente;
     TY.cliente.guardar(null, c);
     vista(true);
-    $("cuenta-titulo").textContent = "Mi cuenta";
     $("cl-hola").textContent = "Hola, " + c.nombre.split(" ")[0];
     $("cl-correo").textContent = c.correo + " · Cliente desde " + fechaHora(c.creada);
     $("cl-avatar").textContent = c.nombre.trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join("");

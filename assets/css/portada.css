@@ -222,12 +222,22 @@ body.inicio {
   }
   .portada__acciones .btn:is(:hover, :focus-visible)::after { transform: scaleX(1); }
 
-  .portada-animada .portada__linea > span {
-    animation: descubrir-titulo .82s var(--curva-portada) backwards;
-    animation-delay: calc(var(--espera-portada, 0ms) + var(--turno-linea, 0ms));
+  .portada-animada .portada__linea > span > span {
+    display: inline-block;
+    transform-origin: center bottom;
+    animation: descubrir-letra .65s var(--curva-portada) backwards;
+    animation-delay: calc(var(--espera-portada, 0ms) + var(--desfase-titulo, 0ms) + var(--turno-linea, 80ms) + var(--letra, 0) * 38ms);
   }
-  .portada__linea:nth-child(2) { --turno-linea: 95ms; }
-  .portada__linea:nth-child(3) { --turno-linea: 190ms; }
+  .intro-activa .portada__linea { --desfase-titulo: 120ms; }
+  .portada__linea:nth-child(2) { --turno-linea: 205ms; }
+  .portada__linea--acento { --turno-linea: 345ms; --luz-letra: #ffdaab; }
+  .portada__linea > span > :nth-child(2) { --letra: 1; }
+  .portada__linea > span > :nth-child(3) { --letra: 2; }
+  .portada__linea > span > :nth-child(4) { --letra: 3; }
+  .portada__linea > span > :nth-child(5) { --letra: 4; }
+  .portada__linea > span > :nth-child(6) { --letra: 5; }
+  .portada__linea > span > :nth-child(7) { --letra: 6; }
+  .portada__linea > span > :nth-child(8) { --letra: 7; }
   .portada-animada :is(.portada__categoria, .portada__descripcion, .portada__acciones, .portada__barra) {
     animation: entrar-portada .63s var(--curva-portada) backwards;
     animation-delay: calc(var(--espera-portada, 0ms) + var(--turno-portada, 0ms));
@@ -279,7 +289,7 @@ body.inicio {
     animation: trazar-corte .68s var(--curva-portada) backwards;
     animation-delay: calc(var(--espera-portada, 0ms) + 355ms);
   }
-  .portada-animada .portada:focus-within :is(.portada__acciones, .portada__linea > span) {
+  .portada-animada .portada:focus-within :is(.portada__acciones, .portada__linea > span > span) {
     animation: none;
   }
 
@@ -304,7 +314,11 @@ body.inicio {
   }
 }
 
-@keyframes descubrir-titulo { from { translate: 0 115%; opacity: .25; } }
+@keyframes descubrir-letra {
+  from { opacity: 0; transform: translate(.12em, .92em) skewX(-12deg) scaleY(.78); }
+  60% { opacity: 1; color: var(--luz-letra, inherit); transform: translateY(-.045em) skewX(2deg); }
+  to { color: inherit; transform: none; }
+}
 @keyframes entrar-portada { from { translate: 0 10px; opacity: 0; } }
 @keyframes abrir-escena {
   from { clip-path: polygon(63% 0, 100% 0, 100% 100%, 53% 100%); opacity: .15; }

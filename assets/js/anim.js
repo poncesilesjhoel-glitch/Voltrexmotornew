@@ -92,12 +92,12 @@
     });
   }
 
-  var selector = "[data-anim], .pasos-proceso, .medidor, .producto.entra";
+  var selector = "[data-anim], .pasos-proceso, .medidor, .producto.entra, .legal > h2";
   var animables = document.querySelectorAll(selector);
   if ("IntersectionObserver" in window && !movimiento.matches) {
     function mostrar(el, inmediato) {
-      if (el.classList.contains("visible")) return;
       if (inmediato) el.classList.add("visible-inmediato");
+      if (el.classList.contains("visible")) return;
       el.classList.add("visible");
       observador.unobserve(el);
       if (!inmediato && el.matches(".medidor")) el.querySelectorAll("[data-contar]").forEach(contar);
