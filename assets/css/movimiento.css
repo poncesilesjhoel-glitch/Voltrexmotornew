@@ -105,12 +105,6 @@
     animation: barrer-diagnostico .92s ease-out 180ms both;
   }
 
-  :is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item) {
-    transition: border-color .28s ease, background-color .28s ease, box-shadow .28s ease, transform .32s var(--ritmo-salida);
-  }
-  .oscuro :is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item):is(:hover, :focus-within) {
-    transform: translateY(-3px);
-  }
   :is(.servicio-card__img, .producto__foto)::before {
     background: var(--acento-movimiento);
     inset: auto 0 0;
@@ -122,6 +116,61 @@
   :is(.servicio-card, .producto):is(:hover, :focus-within) :is(.servicio-card__img, .producto__foto)::before {
     transform: scaleX(1);
   }
+
+  /* Al pasar el mouse: la tarjeta se eleva, se inclina hacia el cursor y la recorre un reflejo naranja.
+     --rx, --ry (inclinación) y --mx, --my (posición del reflejo) los pone anim.js solo con mouse. */
+  :is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item) {
+    position: relative;
+    transition: border-color .28s ease, background-color .28s ease, box-shadow .28s ease, transform .45s var(--ritmo-salida);
+  }
+  :is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item):is(:hover, :focus-within),
+  .oscuro .banda__item:is(:hover, :focus-within) {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-7px) scale(1.015);
+    box-shadow: 0 22px 44px rgba(0, 0, 0, .3), 0 0 0 1px #ff803c33, 0 10px 34px -12px #ff803c80;
+  }
+  .inclinando:is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item) {
+    transition: border-color .28s ease, background-color .28s ease, box-shadow .28s ease, transform .12s linear;
+  }
+  :is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item)::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), #ff9a5a2e, #ffd29b12 32%, transparent 62%);
+    opacity: 0;
+    transition: opacity .35s ease;
+  }
+  :is(.tarjeta, .servicio-card, .producto, .elec__item, .banda__item):is(:hover, :focus-within)::after {
+    opacity: 1;
+  }
+  :is(.servicio-card__img img, .producto__foto img) {
+    transition: transform .7s var(--ritmo-salida), filter .5s ease;
+  }
+  :is(.servicio-card, .producto):is(:hover, :focus-within) :is(.servicio-card__img img, .producto__foto img) {
+    transform: scale(1.07);
+    filter: saturate(1.15) brightness(1.05);
+  }
+  :is(.tarjeta .icono, .servicio-card__icono, .banda__item svg, .elec__item svg) {
+    transition: transform .45s var(--ritmo-salida), filter .3s ease;
+  }
+  :is(.tarjeta, .servicio-card, .banda__item, .elec__item):is(:hover, :focus-within) :is(.icono, .servicio-card__icono, svg:first-child) {
+    transform: translateY(-3px) rotate(-6deg) scale(1.08);
+    filter: drop-shadow(0 6px 10px #ff803c59);
+  }
+
+  /* Botones: se elevan con un resplandor, la flecha avanza y ceden al presionar. */
+  .btn {
+    transition: transform .3s var(--ritmo-salida), background .2s, box-shadow .3s ease, color .2s, border-color .2s;
+  }
+  .btn:is(:hover, :focus-visible) { transform: translateY(-3px); }
+  .btn--primario:is(:hover, :focus-visible) {
+    box-shadow: 0 14px 30px -6px rgba(255, 122, 26, .6), 0 0 0 4px #ff803c26;
+  }
+  .btn:active { transform: translateY(0) scale(.96); transition-duration: .08s; }
+  .btn svg { transition: transform .3s var(--ritmo-salida); }
+  .btn:is(:hover, :focus-visible) svg:last-child { transform: translateX(3px); }
   .producto__agregar.agregado {
     animation: responder-control .37s var(--ritmo-salida);
   }

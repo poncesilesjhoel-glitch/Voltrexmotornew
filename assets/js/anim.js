@@ -23,6 +23,42 @@
     window.scrollTo({ top: 0, behavior: movimiento.matches ? "auto" : "smooth" });
   });
 
+  // Inclinación hacia el cursor y reflejo que lo sigue en las tarjetas (solo con mouse).
+  var conMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var TARJETAS = ".tarjeta, .servicio-card, .producto, .elec__item, .banda__item";
+  var tarjetaActiva = null;
+  var cuadroTarjeta = 0;
+  var ultimoPuntero = null;
+
+  function soltarTarjeta() {
+    if (!tarjetaActiva) return;
+    tarjetaActiva.classList.remove("inclinando");
+    ["--rx", "--ry"].forEach(function (p) { tarjetaActiva.style.removeProperty(p); });
+    tarjetaActiva = null;
+  }
+  function inclinar() {
+    cuadroTarjeta = 0;
+    var e = ultimoPuntero;
+    var tarjeta = e && e.target.closest && e.target.closest(TARJETAS);
+    if (tarjeta !== tarjetaActiva) soltarTarjeta();
+    if (!tarjeta || movimiento.matches || !conMouse.matches) return;
+    var r = tarjeta.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width;
+    var y = (e.clientY - r.top) / r.height;
+    tarjetaActiva = tarjeta;
+    tarjeta.classList.add("inclinando");
+    tarjeta.style.setProperty("--ry", ((x - .5) * 9).toFixed(2) + "deg");
+    tarjeta.style.setProperty("--rx", ((.5 - y) * 7).toFixed(2) + "deg");
+    tarjeta.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+    tarjeta.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+  }
+  document.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") return;
+    ultimoPuntero = e;
+    if (!cuadroTarjeta) cuadroTarjeta = requestAnimationFrame(inclinar);
+  }, { passive: true });
+  document.addEventListener("pointerleave", soltarTarjeta);
+
   var fotograma = 0;
   function actualizarLectura() {
     fotograma = 0;
