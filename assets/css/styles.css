@@ -1238,6 +1238,7 @@ fieldset.campo legend { font-weight: 600; font-size: .9rem; margin-bottom: 8px; 
 @media (max-width: 1380px) { .admin-btn__txt, .cuenta-btn__txt { display: none; } .admin-btn, .cuenta-btn { padding: 0; width: 44px; } }
 @media (min-width: 561px) and (max-width: 1380px) { .admin-btn { padding: 0 12px; width: auto; } }
 @media (max-width: 560px) { .admin-btn__corto { display: none; } }
+.admin-btn.admin-btn--icono { padding: 0; width: 44px; }
 .nav .btn { white-space: nowrap; }
 
 /* ---------- Auxilio vial ---------- */

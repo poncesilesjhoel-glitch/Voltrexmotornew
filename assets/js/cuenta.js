@@ -48,7 +48,7 @@
   function ingresar(ev) {
     ev.preventDefault();
     var f = ev.target, b = f.querySelector("button[type=submit]");
-    if (!f.correo.value.trim() || !f.clave.value) { msg(f, "Escribe tu correo y contraseña."); return; }
+    if (!f.correo.value.trim() || !f.clave.value) { msg(f, "Escribe tu usuario o correo y tu contraseña."); return; }
     b.disabled = true; msg(f, "");
     var usuario = f.correo.value.trim(), clave = f.clave.value;
 
@@ -61,7 +61,7 @@
           return;
         }
         b.disabled = false;
-        msg(f, errorCliente || "Correo o contraseña incorrectos.");
+        msg(f, errorCliente || "Usuario o contraseña incorrectos.");
       });
     }
 

@@ -210,7 +210,8 @@
     var activa = haySesionAdmin();
     var b = acc.querySelector(".admin-btn");
     var cuenta = acc.querySelector(".cuenta-btn");
-    if (activa && !b) {
+    // Acceso directo siempre visible: sin sesión, admin.html pide usuario y contraseña.
+    if (!b) {
       b = document.createElement("a");
       b.className = "admin-btn";
       b.href = "admin.html";
@@ -219,9 +220,11 @@
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>' +
         '<span class="admin-btn__txt">Panel</span><span class="admin-btn__corto">Admin</span>';
       acc.insertBefore(b, cuenta || acc.querySelector(".nav-toggle"));
-    } else if (!activa && b) {
-      b.remove();
     }
+    // Con sesión dice "Panel Admin"; sin sesión, solo el ícono, para no quitarle espacio al logo de la marca.
+    b.querySelector(".admin-btn__txt").hidden = !activa;
+    b.querySelector(".admin-btn__corto").hidden = !activa;
+    b.classList.toggle("admin-btn--icono", !activa);
     // Con sesión de administrador, "Ingresar" sobra; una cuenta de cliente abierta sí se conserva.
     if (cuenta) cuenta.hidden = activa && !cliente.token();
   }
